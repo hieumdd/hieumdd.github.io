@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "nextjs",
+    "jsx-a11y",
+    "import",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": ["**/*.css"]
+      }
+    ],
+    "func-style": [
+      "error",
+      "expression",
+      {
+        "overrides": {
+          "namedExports": "expression"
+        }
+      }
+    ],
+    "local/no-default-function-declaration": "error"
+  },
+  "ignorePatterns": [".next", "out", "next-env.d.ts"],
+  "jsPlugins": ["./lint/plugin.mjs"]
+}

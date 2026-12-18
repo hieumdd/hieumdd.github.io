@@ -1,0 +1,158 @@
+---
+title: Kitchen sink
+description: Test page that exercises every element a case study can use. Not a real project.
+date: "2026-12-16"
+category: Personal
+type: Personal
+role: Test content
+technologies:
+  - MDX
+  - Tailwind CSS
+  - daisyUI
+featured: true
+draft: true
+---
+
+This page is development content. It stays a draft, so it never reaches the published site. Use it to check styling after changing a component or a dependency.
+
+## Text
+
+A paragraph with **bold**, _italic_, ~~struck~~, and `inline code`. It has an [internal link](/about/), an [external link](https://nextjs.org/docs), a bare URL https://example.com, and a footnote.[^1] A very long inline value should wrap: `projects/example-project/locations/europe-west1/repositories/containers/images/example-image`.
+
+> A blockquote, for quoting a requirement or a decision record.
+>
+> It can span paragraphs.
+
+[^1]: Footnotes collect at the end of the page.
+
+---
+
+### A third-level heading long enough to wrap on a phone and in the table of contents
+
+Text below a long heading.
+
+#### A fourth-level heading
+
+Fourth-level headings are left out of the table of contents.
+
+## Lists
+
+- First item
+- Second item
+  - Nested item
+    - Nested twice
+- Third item with a longer line of text that should wrap under itself and stay aligned with the text above, not the bullet
+
+1. Extract
+2. Transform
+   1. Clean
+   2. Join
+3. Load
+
+- [x] Finished task
+- [ ] Open task
+
+## Tables
+
+| Left | Center | Right |
+| :--- | :----: | ----: |
+| a    |   b    |     1 |
+| aa   |   bb   |    22 |
+| aaa  |  bbb   |   333 |
+
+A wide table should scroll on its own, without moving the page.
+
+| order_id | customer_id | created_at           | updated_at           | status    | currency | subtotal | shipping |  total | warehouse |
+| -------- | ----------- | -------------------- | -------------------- | --------- | -------- | -------: | -------: | -----: | --------- |
+| ord_0001 | cus_0001    | 2026-01-01T00:00:00Z | 2026-01-02T00:00:00Z | shipped   | USD      |   100.00 |     5.00 | 105.00 | north-01  |
+| ord_0002 | cus_0002    | 2026-01-01T00:00:00Z | 2026-01-03T00:00:00Z | cancelled | USD      |    20.00 |     5.00 |  25.00 | south-01  |
+
+## Code
+
+```python title="pipeline.py" {7-8}
+from collections.abc import Iterator
+
+
+def batched(rows: list[dict], size: int) -> Iterator[list[dict]]:
+    """Yield rows in fixed-size batches."""
+    for start in range(0, len(rows), size):
+        # These two lines are highlighted.
+        yield rows[start : start + size]
+```
+
+```sql title="orders.sql"
+select
+    customer_id,
+    date_trunc('month', created_at) as month,
+    sum(total) as revenue -- a comment
+from orders
+where status <> 'cancelled'
+group by 1, 2
+```
+
+```ts
+type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+export const unwrap = <T>(result: Result<T>): T => {
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+};
+```
+
+```yaml
+schedule: "0 2 * * *"
+retries: 3
+tasks: [extract, transform, load]
+```
+
+```bash
+docker run --rm --env-file .env --volume "$PWD/data:/data" --memory 2g --cpus 2 example/image:latest run --input /data/input.parquet --output /data/output.parquet --verbose
+```
+
+```
+A block with no language.
+```
+
+## Components
+
+### Figure
+
+<Figure
+  src="/images/works/kitchen-sink/diagram.svg"
+  alt="Three boxes, A to C, joined left to right by arrows"
+  caption="A placeholder diagram"
+  width={960}
+  height={320}
+/>
+
+### Metrics
+
+<Metrics
+  items={[
+    { value: "000", label: "Dummy value" },
+    { value: "00%", label: "Dummy percentage" },
+    { value: "0.0 s", label: "Dummy duration with a longer label" },
+  ]}
+/>
+
+### Callouts
+
+<Callout>The default type, with `inline code` and a [link](/works/).</Callout>
+
+<Callout type="tip" title="Custom title">
+  A callout can hold several blocks.
+
+- One
+- Two
+
+</Callout>
+
+<Callout type="warning">Something to watch out for.</Callout>
+
+## Duplicate heading
+
+The first of two headings with the same text.
+
+## Duplicate heading
+
+The second. Its link in the table of contents must lead here.

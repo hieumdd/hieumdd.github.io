@@ -4,15 +4,16 @@ import Link from "next/link";
 import { DraftBadge } from "../components/draft-badge";
 import { HelloAnimation } from "../components/hello-animation";
 import { Main } from "../components/main";
+import { Section, SectionHeader, SectionLink } from "../components/section";
 import { SocialLinks } from "../components/social-links";
 import { site } from "../lib/site";
 import { getFeaturedWorks } from "../lib/works";
 
 export const metadata: Metadata = { alternates: { canonical: `${site.url}/` } };
 
-const Hero = () => {
+const HeroSection = () => {
   return (
-    <section className="space-y-6">
+    <section className="space-y-4">
       <div className="flex w-full flex-col-reverse items-center gap-3 text-lg md:flex-row md:justify-between">
         <div className="text-left">
           <p>Hi, I'm {site.name}.</p>
@@ -30,7 +31,7 @@ const Hero = () => {
   );
 };
 
-const FeaturedWorks = () => {
+const FeaturedWorksSection = () => {
   const works = getFeaturedWorks();
 
   if (works.length === 0) {
@@ -38,15 +39,10 @@ const FeaturedWorks = () => {
   }
 
   return (
-    <section aria-labelledby="featured-works-title" className="scroll-mt-8 space-y-6">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="featured-works-title" className="text-xl font-semibold tracking-tight">
-          Featured work
-        </h2>
-        <Link href="/works/" className="text-sm text-primary hover:underline">
-          View all <span aria-hidden="true">→</span>
-        </Link>
-      </div>
+    <Section>
+      <SectionHeader title="Featured work">
+        <SectionLink href="/works/">View all</SectionLink>
+      </SectionHeader>
       <ul className="grid gap-4 md:grid-cols-2">
         {works.map(({ meta }) => (
           <li key={meta.slug}>
@@ -61,34 +57,29 @@ const FeaturedWorks = () => {
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 };
 
-const About = () => {
+const AboutSection = () => {
   return (
-    <section aria-labelledby="about-title" className="space-y-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="about-title" className="text-xl font-semibold tracking-tight">
-          About
-        </h2>
-        <Link href="/about/" className="text-sm text-primary hover:underline">
-          About me <span aria-hidden="true">→</span>
-        </Link>
-      </div>
+    <Section>
+      <SectionHeader title="About">
+        <SectionLink href="/about/">About me</SectionLink>
+      </SectionHeader>
       <p className="max-w-3xl leading-relaxed">
         I work across data engineering and software development, from source integrations and pipelines to the analytics and applications built on top of them.
       </p>
-    </section>
+    </Section>
   );
 };
 
 const HomePage = () => {
   return (
     <Main className="space-y-12 py-4">
-      <Hero />
-      <FeaturedWorks />
-      <About />
+      <HeroSection />
+      <FeaturedWorksSection />
+      <AboutSection />
     </Main>
   );
 };

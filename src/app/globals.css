@@ -8,15 +8,9 @@
 @theme inline {
   --font-sans: var(--font-quicksand), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-roboto-mono), ui-monospace, monospace;
-  /* Secondary text: 60% of the text color. */
-  --color-muted: color-mix(
-    in oklab,
-    var(--color-base-content) 60%,
-    transparent
-  );
+  --color-muted: color-mix(in oklab, var(--color-base-content) 60%, transparent);
 }
 
-/* Quicksand is light, so every weight sits one step heavier than usual. */
 @theme {
   --font-weight-normal: 500;
   --font-weight-medium: 600;
@@ -24,10 +18,6 @@
 }
 
 @layer base {
-  body {
-    @apply bg-base-100 font-normal text-base-content antialiased;
-  }
-
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
   }

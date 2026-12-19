@@ -1,4 +1,4 @@
 # .gitignore is respected automatically
 package-lock.json
-public/animations
+public/lotties
 PORTFOLIO_SPEC.md

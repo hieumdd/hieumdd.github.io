@@ -10,16 +10,10 @@ import { site } from "../lib/site";
 import icon from "./icon.svg";
 import "./globals.css";
 
-const quicksand = Quicksand({
-  subsets: ["latin", "vietnamese"],
-  variable: "--font-quicksand",
-});
-const robotoMono = Roboto_Mono({
-  subsets: ["latin", "vietnamese"],
-  variable: "--font-roboto-mono",
-});
+const quicksand = Quicksand({ subsets: ["latin", "vietnamese"], variable: "--font-quicksand" });
+const robotoMono = Roboto_Mono({ subsets: ["latin", "vietnamese"], variable: "--font-roboto-mono" });
 
-const title = `${site.name} — ${site.role}`;
+const title = `${site.name} - ${site.role}`;
 const buildYear = new Date().getFullYear();
 
 export const metadata: Metadata = {
@@ -37,25 +31,12 @@ const Container = ({ children }: PropsWithChildren) => {
 const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <html lang="en" className={`${quicksand.variable} ${robotoMono.variable}`}>
-      <body className="flex min-h-screen flex-col">
-        <a
-          href="#main"
-          className="btn sr-only btn-primary focus:not-sr-only focus:absolute focus:top-3 focus:left-6"
-        >
-          Skip to content
-        </a>
+      <body className="flex min-h-screen flex-col bg-base-200 font-normal text-base-content antialiased">
         <header className="border-b border-base-300">
           <Container>
             <div className="flex h-16 items-center justify-between">
               <Link href="/">
-                {/* oxlint-disable-next-line nextjs/no-img-element -- static export has no image optimizer */}
-                <img
-                  src={icon.src}
-                  alt={`${site.name}, home`}
-                  width={40}
-                  height={40}
-                  className="size-10"
-                />
+                <img src={icon.src} alt={`${site.name}, home`} width={40} height={40} className="size-10" />
               </Link>
               <nav aria-label="Main" className="flex items-center gap-6">
                 <NavLinks />
@@ -63,9 +44,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
             </div>
           </Container>
         </header>
-        <main id="main" tabIndex={-1} className="flex-1 outline-none">
-          <Container>{children}</Container>
-        </main>
+        {children}
         <footer className="border-t border-base-300">
           <Container>
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-8 text-sm text-muted">

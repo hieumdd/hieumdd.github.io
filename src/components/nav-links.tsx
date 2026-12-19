@@ -16,7 +16,7 @@ export const NavLinks = () => {
       key={href}
       href={href}
       aria-current={`${pathname}/`.startsWith(href) ? "page" : undefined}
-      className="py-2 text-sm text-muted hover:text-base-content aria-[current=page]:text-base-content"
+      className="py-2 text-sm font-semibold text-muted hover:text-base-content aria-[current=page]:text-base-content"
     >
       {label}
     </Link>

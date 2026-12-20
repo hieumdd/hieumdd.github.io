@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" font-family="system-ui, sans-serif" font-size="15">
+<rect width="960" height="360" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<g stroke="#334155" stroke-width="1.5">
+<rect x="20" y="150" width="170" height="90" rx="10" fill="#dbeafe"/>
+<rect x="230" y="150" width="170" height="90" rx="10" fill="#fde68a"/>
+<rect x="440" y="150" width="170" height="90" rx="10" fill="#bbf7d0"/>
+<rect x="650" y="150" width="140" height="90" rx="10" fill="#e9d5ff"/>
+<rect x="830" y="150" width="110" height="90" rx="10" fill="#fecaca"/>
+<rect x="230" y="30" width="170" height="70" rx="10" fill="#f1f5f9"/>
+<rect x="440" y="270" width="170" height="60" rx="10" fill="#f1f5f9"/>
+</g>
+<g fill="#0f172a" text-anchor="middle">
+<text x="105" y="190" font-weight="600">Broker API</text><text x="105" y="213" font-size="13">1-minute candles</text>
+<text x="315" y="190" font-weight="600">Data provider</text><text x="315" y="213" font-size="13">resample to 5 min</text>
+<text x="525" y="190" font-weight="600">Strategy</text><text x="525" y="213" font-size="13">indicators, signals</text>
+<text x="720" y="190" font-weight="600">Chart</text><text x="720" y="213" font-size="13">candles + overlays</text>
+<text x="885" y="190" font-weight="600">Chat</text><text x="885" y="213" font-size="13">alert</text>
+<text x="315" y="60" font-weight="600">Scheduler</text><text x="315" y="82" font-size="13">trading-hours cron</text>
+<text x="525" y="296" font-weight="600">Error handler</text><text x="525" y="316" font-size="13">log file to chat</text>
+</g>
+<g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M190 195H225"/><path d="M400 195H435"/><path d="M610 195H645"/><path d="M790 195H825"/>
+<path d="M315 100V145"/><path d="M525 240V265" stroke-dasharray="5 4"/>
+</g>
+</svg>

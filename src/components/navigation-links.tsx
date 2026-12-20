@@ -13,13 +13,16 @@ export const NavigationLinks = () => {
 
   return (
     <ul className="menu menu-horizontal gap-1 p-0">
-      {links.map(({ href, label }) => (
-        <li key={href}>
-          <Link href={href} aria-current={`${pathname}/`.startsWith(href) ? "page" : undefined} className="font-semibold">
-            {label}
-          </Link>
-        </li>
-      ))}
+      {links.map(({ href, label }) => {
+        const isActive = `${pathname}/`.startsWith(href);
+        return (
+          <li key={href}>
+            <Link href={href} aria-current={isActive ? "page" : undefined} className={`font-semibold ${isActive ? "menu-active" : ""}`}>
+              {label}
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 };

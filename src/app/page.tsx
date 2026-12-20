@@ -5,7 +5,7 @@ import { DraftBadge } from "../components/draft-badge";
 import { HelloAnimation } from "../components/hello-animation";
 import { Main } from "../components/main";
 import { Section, SectionHeader, SectionLink } from "../components/section";
-import { SocialLinks } from "../components/social-links";
+import { ContactsCTA } from "../components/contacts-cta";
 import { site } from "../lib/site";
 import { getFeaturedWorks } from "../lib/works";
 
@@ -13,19 +13,19 @@ export const metadata: Metadata = { alternates: { canonical: `${site.url}/` } };
 
 const HeroSection = () => {
   return (
-    <section className="space-y-4">
-      <div className="flex w-full flex-col-reverse items-center gap-3 text-lg md:flex-row md:justify-between">
-        <div className="text-left">
-          <p>Hi, I'm {site.name}.</p>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Data & Software Engineer</h1>
+    <section className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-lg">Hi, I'm {site.name}.</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl md:text-5xl">Data & Software Engineer</h1>
         </div>
-        <HelloAnimation className="size-48 shrink-0 md:size-80" />
+        <HelloAnimation className="aspect-4/3 w-24 shrink-0 grayscale transition-[filter] duration-300 sm:w-40 md:w-80 md:hover:grayscale-0" />
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-sm text-muted sm:gap-x-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
         <Link href="/works/" className="btn btn-primary">
           Explore my work <span aria-hidden="true">→</span>
         </Link>
-        <SocialLinks include={["github", "linkedin"]} />
+        <ContactsCTA />
       </div>
     </section>
   );

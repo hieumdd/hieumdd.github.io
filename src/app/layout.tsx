@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { PropsWithChildren } from "react";
 
 import { NavLinks } from "../components/nav-links";
-import { SocialLinks } from "../components/social-links";
+import { ContactsCTA } from "../components/contacts-cta";
 import { site } from "../lib/site";
 import icon from "./icon.svg";
 import "./globals.css";
@@ -51,9 +51,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
               <p>
                 © {buildYear} {site.name}
               </p>
-              <div className="flex gap-6">
-                <SocialLinks include={["github", "linkedin", "email"]} />
-              </div>
+              <ContactsCTA className="btn-sm" />
             </div>
           </Container>
         </footer>

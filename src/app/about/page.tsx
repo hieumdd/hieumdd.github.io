@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 
-import { CalendlyButton } from "../../components/calendly-button";
 import { Main } from "../../components/main";
 import { Section, SectionHeader } from "../../components/section";
-import { SocialLinks } from "../../components/social-links";
+import { ContactsCTA } from "../../components/contacts-cta";
 import { site } from "../../lib/site";
 
 export const metadata: Metadata = {
@@ -95,10 +94,7 @@ const GetInTouchSection = () => {
       <p className="leading-relaxed">
         I'm always interested in connecting with people working on interesting engineering problems, collaborating on projects, and exploring new opportunities.
       </p>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted">
-        <CalendlyButton />
-        <SocialLinks include={["github", "linkedin", "email"]} />
-      </div>
+      <ContactsCTA />
     </Section>
   );
 };

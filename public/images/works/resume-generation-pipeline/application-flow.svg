@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" font-family="system-ui, sans-serif" font-size="15">
+<rect width="960" height="360" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<g stroke="#334155" stroke-width="1.5">
+<rect x="20" y="130" width="170" height="100" rx="10" fill="#dbeafe"/>
+<rect x="215" y="130" width="170" height="100" rx="10" fill="#fde68a"/>
+<rect x="410" y="130" width="170" height="100" rx="10" fill="#bbf7d0"/>
+<rect x="605" y="130" width="170" height="100" rx="10" fill="#e9d5ff"/>
+<rect x="800" y="130" width="140" height="100" rx="10" fill="#f1f5f9"/>
+</g>
+<g fill="#0f172a" text-anchor="middle">
+<text x="105" y="170" font-weight="600">Job description</text><text x="105" y="193" font-size="13">must-haves, domain,</text><text x="105" y="212" font-size="13">keywords</text>
+<text x="300" y="170" font-weight="600">Match</text><text x="300" y="193" font-size="13">each need to a block,</text><text x="300" y="212" font-size="13">list the gaps</text>
+<text x="495" y="170" font-weight="600">Tailor</text><text x="495" y="193" font-size="13">copy only changed</text><text x="495" y="212" font-size="13">blocks into the app</text>
+<text x="690" y="170" font-weight="600">Build</text><text x="690" y="193" font-size="13">make SRC=...</text><text x="690" y="212" font-size="13">must say 2 pages</text>
+<text x="870" y="170" font-weight="600">Review</text><text x="870" y="193" font-size="13">preview, gap</text><text x="870" y="212" font-size="13">report</text>
+</g>
+<g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M190 180H210"/><path d="M385 180H405"/><path d="M580 180H600"/><path d="M775 180H795"/></g>
+<text x="480" y="60" text-anchor="middle" font-size="18" font-weight="600" fill="#0f172a">One application, five steps</text>
+<text x="480" y="90" text-anchor="middle" font-size="13" fill="#475569">Every step leaves the shared blocks untouched.</text>
+<text x="480" y="300" text-anchor="middle" font-size="13" fill="#475569">Claude Code runs steps 1 to 4. I review the preview and the gap report.</text>
+</svg>

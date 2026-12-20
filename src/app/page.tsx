@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { DraftBadge } from "../components/draft-badge";
 import { HeroLottie } from "../components/hello-lottie";
 import { Main } from "../components/main";
+import { WorkCard } from "../components/work-card";
 import { Section, SectionHeader, SectionLink } from "../components/section";
 import { ContactLinks } from "../components/contact-links";
 import { site } from "../lib/site";
@@ -45,15 +45,8 @@ const FeaturedWorksSection = () => {
       </SectionHeader>
       <ul className="grid gap-4 md:grid-cols-2">
         {works.map(({ meta }) => (
-          <li key={meta.slug} className="card bg-base-100 card-border hover:border-primary">
-            <Link href={`/works/${meta.slug}/`} className="card-body">
-              <h3 className="card-title text-lg">
-                {meta.title}
-                {meta.draft && <DraftBadge />}
-              </h3>
-              <p className="flex-none leading-relaxed">{meta.description}</p>
-              <p className="mt-auto pt-2 text-muted">{meta.technologies.join(" · ")}</p>
-            </Link>
+          <li key={meta.slug}>
+            <WorkCard work={meta} />
           </li>
         ))}
       </ul>

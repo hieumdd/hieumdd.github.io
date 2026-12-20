@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DraftBadge } from "../../../components/draft-badge";
 import { compileWork, type Heading } from "../../../lib/mdx";
-import { site } from "../../../lib/site";
+import { asset, site } from "../../../lib/site";
 import { getWorks } from "../../../lib/works";
 import { Main } from "../../../components/main";
 
@@ -71,12 +72,15 @@ const WorkPage = async ({ params }: Props) => {
           <Link href="/works/" className="link text-sm text-muted link-hover">
             <span aria-hidden="true">← </span>All works
           </Link>
+          <figure className="relative aspect-video overflow-hidden rounded-box border border-base-300">
+            <Image src={asset(meta.thumbnail)} alt="" fill loading="eager" sizes="(min-width: 768px) 768px, 100vw" className="object-cover" />
+          </figure>
           <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
           <p className="text-lg leading-relaxed">{meta.description}</p>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
             <time dateTime={meta.date}>{dateFormat.format(new Date(meta.date))}</time>
             <span aria-hidden="true">·</span>
-            {meta.category}
+            {meta.domains.join(", ")}
             <span aria-hidden="true">·</span>
             {meta.type}
             {meta.draft && <DraftBadge />}

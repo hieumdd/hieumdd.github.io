@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+
+import { Main } from "../../components/main";
 import { WorkList } from "../../components/work-list";
 import { site } from "../../lib/site";
-import { getWorks } from "../../lib/works";
-import { Main } from "../../components/main";
+import { getWorks, getWorkTags } from "../../lib/works";
 
 export const metadata: Metadata = {
   title: "Works",
@@ -12,21 +13,12 @@ export const metadata: Metadata = {
 
 const WorksPage = () => {
   const works = getWorks().map(({ meta }) => meta);
+  const { domains, technologies } = getWorkTags(works);
 
   return (
     <Main className="space-y-8 py-12 md:py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Works</h1>
-      {works.length > 0 ? (
-        <WorkList works={works} />
-      ) : (
-        <p className="leading-relaxed">
-          Case studies are being written. Until then, my public code is on{" "}
-          <a href={site.links.github} className="link link-primary">
-            GitHub
-          </a>
-          .
-        </p>
-      )}
+      <WorkList works={works} domains={domains} technologies={technologies} />
     </Main>
   );
 };

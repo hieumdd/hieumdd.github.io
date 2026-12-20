@@ -33,11 +33,13 @@ To run `check:export` after `build:drafts`, set `SHOW_DRAFTS=1`.
    title: My project
    description: One sentence for the catalog and search results.
    date: "2026-01-31" # quoted; sorts the catalog, newest first
-   category: Data Engineering # or Analytics, Personal
+   domains: # one or more; the catalog filter lists every domain in use
+     - Data Engineering
    type: Professional # or Personal
    role: Data Engineer # optional
    technologies:
      - Python
+   thumbnail: /images/works/my-project/thumbnail.png # 16:9; card image and page cover
    featured: true # show on the home page (the newest four)
    draft: true
    ```

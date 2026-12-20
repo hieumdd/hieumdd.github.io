@@ -1,67 +1,103 @@
 "use client";
 
 import { cx } from "class-variance-authority";
-import Link from "next/link";
-import { useState } from "react";
-import { type Category, categories } from "../lib/categories";
+import { useRef, useState } from "react";
 import type { WorkMeta } from "../lib/works";
-import { DraftBadge } from "./draft-badge";
+import { WorkCard } from "./work-card";
 
-const filters = ["All", ...categories] as const;
+const pageSize = 10;
 
-const WorkRow = ({ work }: { work: WorkMeta }) => {
+type FilterSelectProps = { label: string; allLabel: string; options: string[]; value: string; onChange: (value: string) => void };
+
+const FilterSelect = ({ label, allLabel, options, value, onChange }: FilterSelectProps) => {
   return (
-    <Link href={`/works/${work.slug}/`} className="group list-row">
-      <div className="list-col-grow space-y-2">
-        <h2 className="flex items-center gap-2 text-lg font-medium group-hover:text-primary">
-          {work.title}
-          {work.draft && <DraftBadge />}
-        </h2>
-        <p className="text-base leading-relaxed">{work.description}</p>
-        <p className="text-muted">{work.technologies.join(" · ")}</p>
-        <p className="text-muted">
-          <time dateTime={work.date}>{work.date.slice(0, 4)}</time> · {work.category}
-        </p>
-      </div>
-      <span aria-hidden="true" className="text-muted group-hover:text-primary">
-        →
-      </span>
-    </Link>
+    <label className="select w-full sm:w-auto">
+      <span className="label">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{allLabel}</option>
+        {options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+    </label>
   );
 };
 
-export const WorkList = ({ works }: { works: WorkMeta[] }) => {
-  const [filter, setFilter] = useState<"All" | Category>("All");
-  const visible = works.filter((work) => filter === "All" || work.category === filter);
+type PaginationProps = { page: number; pageCount: number; onPage: (page: number) => void };
+
+const Pagination = ({ page, pageCount, onPage }: PaginationProps) => {
+  return (
+    <nav aria-label="Pagination" className="join">
+      {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
+        <button
+          key={number}
+          type="button"
+          aria-label={`Page ${number}`}
+          aria-current={number === page ? "page" : undefined}
+          onClick={() => onPage(number)}
+          className={cx("btn join-item btn-sm", number === page ? "btn-primary" : "btn-outline")}
+        >
+          {number}
+        </button>
+      ))}
+    </nav>
+  );
+};
+
+type WorkListProps = { works: WorkMeta[]; domains: string[]; technologies: string[] };
+
+export const WorkList = ({ works, domains, technologies }: WorkListProps) => {
+  const [domain, setDomain] = useState("");
+  const [technology, setTechnology] = useState("");
+  const [page, setPage] = useState(1);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const visible = works.filter((work) => (!domain || work.domains.includes(domain)) && (!technology || work.technologies.includes(technology)));
+  const pageCount = Math.ceil(visible.length / pageSize);
+  const pageWorks = visible.slice((page - 1) * pageSize, page * pageSize);
+
+  const goToPage = (number: number) => {
+    setPage(number);
+    listRef.current?.scrollIntoView({ block: "start" });
+  };
 
   return (
     <>
-      <fieldset className="flex flex-wrap gap-2">
-        <legend className="sr-only">Filter by category</legend>
-        {filters.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={name === filter}
-            onClick={() => setFilter(name)}
-            className={cx("btn btn-sm", name === filter ? "btn-neutral" : "btn-ghost")}
-          >
-            {name}
-          </button>
-        ))}
-      </fieldset>
-      <div aria-live="polite">
-        {visible.length > 0 ? (
-          <ul className="list">
-            {visible.map((work) => (
+      <div className="flex flex-wrap gap-4">
+        <FilterSelect
+          label="Domain"
+          allLabel="All domains"
+          options={domains}
+          value={domain}
+          onChange={(value) => {
+            setDomain(value);
+            setPage(1);
+          }}
+        />
+        <FilterSelect
+          label="Technology"
+          allLabel="All technologies"
+          options={technologies}
+          value={technology}
+          onChange={(value) => {
+            setTechnology(value);
+            setPage(1);
+          }}
+        />
+      </div>
+      <div ref={listRef} aria-live="polite" className="scroll-mt-8 space-y-6">
+        {pageWorks.length > 0 ? (
+          <ul className="grid gap-4 md:grid-cols-2">
+            {pageWorks.map((work) => (
               <li key={work.slug}>
-                <WorkRow work={work} />
+                <WorkCard work={work} heading="h2" />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="py-6 text-muted">Nothing published under {filter} yet.</p>
+          <p className="text-muted">No works match these filters.</p>
         )}
+        {pageCount > 1 && <Pagination page={page} pageCount={pageCount} onPage={goToPage} />}
       </div>
     </>
   );

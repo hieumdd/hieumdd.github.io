@@ -39,8 +39,8 @@ const Image = ({ src, alt = "", title }: ComponentProps<"img">) => {
 
 const Table = (props: ComponentProps<"table">) => {
   return (
-    <div className="my-6 overflow-x-auto">
-      <table className="my-0 bg-base-100 *:*:*:min-w-32" {...props} />
+    <div className="my-6 overflow-x-auto rounded-lg bg-base-100">
+      <table className="*:*:*:min-w-32" {...props} />
     </div>
   );
 };

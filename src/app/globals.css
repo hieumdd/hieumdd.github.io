@@ -29,8 +29,6 @@
   }
 }
 
-/* Unlayered on purpose: the typography plugin and daisyUI both style `.prose`
-   inside layers, and these rules must win over them. */
 :root .prose {
   --tw-prose-body: var(--color-base-content);
   --tw-prose-headings: var(--color-base-content);
@@ -76,7 +74,6 @@
   content: none;
 }
 
-/* Code blocks, as emitted by rehype-pretty-code. */
 .prose [data-rehype-pretty-code-figure] {
   @apply my-6;
 }

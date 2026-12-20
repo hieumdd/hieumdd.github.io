@@ -2,7 +2,6 @@
 
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 
-/** Replaces `<pre>`. Highlighting happens at build time; this only adds the copy button. */
 export const CodeBlock = (props: ComponentProps<"pre">) => {
   const ref = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
@@ -14,14 +13,11 @@ export const CodeBlock = (props: ComponentProps<"pre">) => {
   }, [copied]);
 
   const copy = async () => {
-    // The highlighter fills blank lines with one space to keep their height.
     const code = ref.current?.textContent.replace(/^ $/gm, "") ?? "";
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-    } catch {
-      // Clipboard access can be denied; the code is still selectable.
-    }
+    } catch {}
   };
 
   return (

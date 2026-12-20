@@ -46,6 +46,17 @@ npm run dev
 
 Drafts show in `npm run dev` with a badge and are left out of the published site. This repository is public, though, so a committed draft can still be read on GitHub. Invalid frontmatter fails the build and names the file and field.
 
+## Analytics
+
+Google Tag Manager loads GA4. Keep GA4's enhanced measurement on: it records page views (including client-side navigation, through browser history events), scrolls, and outbound clicks, which covers the Calendly, LinkedIn, and GitHub links. Client components add GA4 recommended events to `dataLayer` with `sendGTMEvent`:
+
+| Event            | Parameters                                                                  | When                   |
+| ---------------- | --------------------------------------------------------------------------- | ---------------------- |
+| `select_content` | `content_type`: `domain_filter` or `technology_filter`, `content_id`: value | A works filter is set  |
+| `select_content` | `content_type`: `code`, `content_id`: language                              | A code block is copied |
+
+In GTM, a Custom Event trigger for `select_content` and a GA4 Event tag with event name `{{Event}}` send them; add Data Layer Variables for the parameters.
+
 ## Deploy
 
 A push to `master` runs the checks and deploys. The site is served from the root of the `hieumdd.github.io` user site; its URL is `url` in `src/lib/site.ts`.

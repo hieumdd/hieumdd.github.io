@@ -1,5 +1,6 @@
 "use client";
 
+import { sendGTMEvent } from "@next/third-parties/google";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 export const CodeBlock = (props: ComponentProps<"pre">) => {
@@ -17,6 +18,7 @@ export const CodeBlock = (props: ComponentProps<"pre">) => {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
+      sendGTMEvent({ event: "select_content", content_type: "code", content_id: (props as { "data-language"?: string })["data-language"] ?? "plaintext" });
     } catch {}
   };
 

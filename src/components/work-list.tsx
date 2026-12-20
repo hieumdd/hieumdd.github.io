@@ -1,5 +1,6 @@
 "use client";
 
+import { sendGTMEvent } from "@next/third-parties/google";
 import { cx } from "class-variance-authority";
 import { useRef, useState } from "react";
 
@@ -73,6 +74,9 @@ export const WorkList = ({ works, domains, technologies }: WorkListProps) => {
           onChange={(value) => {
             setDomain(value);
             setPage(1);
+            if (value) {
+              sendGTMEvent({ event: "select_content", content_type: "domain_filter", content_id: value });
+            }
           }}
         />
         <FilterSelect
@@ -83,6 +87,9 @@ export const WorkList = ({ works, domains, technologies }: WorkListProps) => {
           onChange={(value) => {
             setTechnology(value);
             setPage(1);
+            if (value) {
+              sendGTMEvent({ event: "select_content", content_type: "technology_filter", content_id: value });
+            }
           }}
         />
       </div>

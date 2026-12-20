@@ -9,7 +9,7 @@ import type { PropsWithChildren } from "react";
 import { ContactLinks } from "../components/contact-links";
 import { NavigationLinks } from "../components/navigation-links";
 import { sharedOpenGraph } from "../lib/seo";
-import { asset, site } from "../lib/site";
+import { site } from "../lib/site";
 
 import "./globals.css";
 
@@ -20,10 +20,10 @@ const title = `${site.name} - ${site.role}`;
 const buildYear = new Date().getFullYear();
 
 export const metadata: Metadata = {
-  metadataBase: new URL(new URL(site.url).origin),
+  metadataBase: new URL(site.url),
   title: { default: title, template: `%s | ${site.name}` },
   description: site.description,
-  icons: { icon: { url: asset("/icon.svg"), type: "image/svg+xml" }, apple: asset("/apple-touch-icon.png") },
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml" }, apple: "/apple-touch-icon.png" },
   openGraph: sharedOpenGraph,
   twitter: { card: "summary_large_image" },
 };
@@ -38,7 +38,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
       <body className="flex min-h-screen flex-col bg-base-200 font-normal antialiased">
         <Container as="header" className="navbar justify-between border-b border-base-300">
           <Link href="/">
-            <Image src={asset("/icon.svg")} width={40} height={40} alt={`${site.name}, home`} loading="eager" />
+            <Image src="/icon.svg" width={40} height={40} alt={`${site.name}, home`} loading="eager" />
           </Link>
           <nav aria-label="Main">
             <NavigationLinks />

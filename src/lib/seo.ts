@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import type { Person } from "next-seo";
 
-import { asset, site } from "./site";
+import { site } from "./site";
 
 type OpenGraph = NonNullable<Metadata["openGraph"]>;
 
 export const absoluteUrl = (path: string) => `${site.url}${path}`;
 
-export const defaultOgImage = { url: asset("/opengraph-image.png"), width: 1200, height: 630, alt: `${site.name}, ${site.role}` };
+export const defaultOgImage = { url: "/opengraph-image.png", width: 1200, height: 630, alt: `${site.name}, ${site.role}` };
 
 export const sharedOpenGraph: OpenGraph = { type: "website", locale: "en_US", siteName: site.name, images: [defaultOgImage] };
 

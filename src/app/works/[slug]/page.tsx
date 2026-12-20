@@ -9,8 +9,7 @@ import { Main } from "../../../components/main";
 import { WorkTags } from "../../../components/work-tags";
 import { compileWork, type Heading } from "../../../lib/mdx";
 import { absoluteUrl, defaultOgImage, pageMetadata, person } from "../../../lib/seo";
-import { asset } from "../../../lib/site";
-import { getWorks } from "../../../lib/works";
+import { getWorks, type WorkMeta } from "../../../lib/works";
 
 type Props = PageProps<"/works/[slug]">;
 
@@ -32,6 +31,8 @@ const findWork = async (params: Props["params"]) => {
   return getWorks().find(({ meta }) => meta.slug === slug);
 };
 
+const ogImage = (meta: WorkMeta) => (meta.thumbnail.endsWith(".svg") ? defaultOgImage : { url: meta.thumbnail, alt: meta.title });
+
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
   const work = await findWork(params);
   if (!work) {
@@ -39,12 +40,10 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
   }
 
   const { meta } = work;
-  const image = meta.thumbnail.endsWith(".svg") ? defaultOgImage : { url: asset(meta.thumbnail), alt: meta.title };
-
   return {
     title: meta.title,
     description: meta.description,
-    ...pageMetadata(`/works/${meta.slug}/`, { type: "article", publishedTime: meta.date, tags: [...meta.domains, ...meta.technologies], images: [image] }),
+    ...pageMetadata(`/works/${meta.slug}/`, { type: "article", publishedTime: meta.date, tags: [...meta.domains, ...meta.technologies], images: [ogImage(meta)] }),
     ...(meta.draft && { robots: { index: false } }),
   };
 };
@@ -74,7 +73,7 @@ const WorkPage = async ({ params }: Props) => {
 
   return (
     <Main>
-      <ArticleJsonLd headline={meta.title} description={meta.description} url={url} datePublished={meta.date} image={absoluteUrl(meta.thumbnail)} author={person} />
+      <ArticleJsonLd headline={meta.title} description={meta.description} url={url} datePublished={meta.date} image={absoluteUrl(ogImage(meta).url)} author={person} />
       <BreadcrumbJsonLd items={[{ name: "Home", item: absoluteUrl("/") }, { name: "Works", item: absoluteUrl("/works/") }, { name: meta.title }]} />
       <Link href="/works/" className="inline-block link text-sm text-muted link-hover">
         <span aria-hidden="true">← </span>All works
@@ -82,7 +81,7 @@ const WorkPage = async ({ params }: Props) => {
       <article className="space-y-8">
         <header className="space-y-4">
           <figure className="relative aspect-video overflow-hidden rounded-box border border-base-300 md:aspect-3/1">
-            <Image src={asset(meta.thumbnail)} alt="" fill loading="eager" sizes="(min-width: 1024px) 976px, 100vw" className="object-cover" />
+            <Image src={meta.thumbnail} alt="" fill loading="eager" className="object-cover" />
           </figure>
           <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
           <p className="max-w-3xl text-lg leading-relaxed">{meta.description}</p>

@@ -1,13 +1,10 @@
 "use client";
 
-import { useLottie } from "lottie-react";
-import type { ComponentPropsWithoutRef } from "react";
+import { useLottieLight } from "lottie-react";
 
-type HelloAnimationProps = ComponentPropsWithoutRef<"div">;
-
-export const HeroLottie = ({ className }: HelloAnimationProps) => {
-  const lottie = useLottie({
-    src: "lotties/hello.json",
+export const HelloLottie = ({ className }: { className?: string }) => {
+  const lottie = useLottieLight({
+    src: "/lotties/hello.json",
     autoplay: true,
     loop: true,
   });

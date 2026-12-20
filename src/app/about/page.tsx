@@ -13,11 +13,28 @@ export const metadata: Metadata = {
   ...pageMetadata("/about/", { type: "profile" }),
 };
 
+const areas = [
+  { title: "Data Engineering", description: "Data platforms, distributed processing, orchestration, and scalable pipelines." },
+  { title: "Software Engineering", description: "Python applications, APIs, integrations, and automation." },
+  { title: "Cloud & Infrastructure", description: "Containerization, infrastructure as code, and cloud-native systems." },
+  { title: "Analytics Engineering", description: "Data modeling, transformation, and reliable business metrics." },
+];
+
+const principles = [
+  { title: "Simplicity first.", description: "I prefer straightforward, maintainable solutions over unnecessary complexity." },
+  { title: "Understand the problem.", description: "Technology choices should follow business requirements, not the other way around." },
+  { title: "Build for reliability.", description: "Observability, testing, and recoverability are part of the system, not extras." },
+  { title: "Ownership.", description: "I take responsibility for solutions from design through deployment and maintenance." },
+  { title: "Asynchronous collaboration.", description: "I value clear documentation, written communication, and independent execution." },
+];
+
 const IntroSection = () => {
   return (
     <header className="space-y-4 text-lg leading-relaxed">
       <h1 className="text-3xl font-semibold tracking-tight">About</h1>
-      <p>I'm HM, a Data & Software Engineer, with a background in building data platforms, automation systems, and cloud infrastructure.</p>
+      <p>
+        I'm {site.name}, a {site.role}, with a background in building data platforms, automation systems, and cloud infrastructure.
+      </p>
       <p>
         I started my career in business intelligence before moving into data engineering. That experience shaped how I approach engineering: not just building technically sound
         systems, but understanding the problems they're meant to solve.
@@ -28,13 +45,6 @@ const IntroSection = () => {
 };
 
 const WhatIDoSection = () => {
-  const areas = [
-    { title: "Data Engineering", description: "Data platforms, distributed processing, orchestration, and scalable pipelines." },
-    { title: "Software Engineering", description: "Python applications, APIs, integrations, and automation." },
-    { title: "Cloud & Infrastructure", description: "Containerization, infrastructure as code, and cloud-native systems." },
-    { title: "Analytics Engineering", description: "Data modeling, transformation, and reliable business metrics." },
-  ];
-
   return (
     <Section>
       <SectionHeader title="What I do" />
@@ -51,14 +61,6 @@ const WhatIDoSection = () => {
 };
 
 const HowIWorkSection = () => {
-  const principles = [
-    { title: "Simplicity first.", description: "I prefer straightforward, maintainable solutions over unnecessary complexity." },
-    { title: "Understand the problem.", description: "Technology choices should follow business requirements, not the other way around." },
-    { title: "Build for reliability.", description: "Observability, testing, and recoverability are part of the system, not extras." },
-    { title: "Ownership.", description: "I take responsibility for solutions from design through deployment and maintenance." },
-    { title: "Asynchronous collaboration.", description: "I value clear documentation, written communication, and independent execution." },
-  ];
-
   return (
     <Section>
       <SectionHeader title="How I work" />

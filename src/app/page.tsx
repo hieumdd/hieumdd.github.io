@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ContactLinks } from "../components/contact-links";
-import { HeroLottie } from "../components/hello-lottie";
+import { HelloLottie } from "../components/hello-lottie";
 import { Main } from "../components/main";
 import { Section, SectionHeader, SectionLink } from "../components/section";
 import { WorkCard } from "../components/work-card";
@@ -20,7 +20,7 @@ const HeroSection = () => {
           <p className="text-lg">Hi, I'm {site.name}.</p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl md:text-5xl">Data & Software Engineer</h1>
         </hgroup>
-        <HeroLottie className="aspect-4/3 w-24 shrink-0 grayscale transition-[filter] duration-300 sm:w-40 md:w-80 md:hover:grayscale-0" />
+        <HelloLottie className="aspect-4/3 w-24 shrink-0 grayscale transition-[filter] duration-300 sm:w-40 md:w-80 md:hover:grayscale-0" />
       </div>
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
         <Link href="/works/" className="btn btn-primary">

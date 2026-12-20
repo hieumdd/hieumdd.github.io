@@ -14,7 +14,6 @@ import remarkGfm from "remark-gfm";
 import { visit } from "unist-util-visit";
 
 import { CodeBlock } from "../components/code-block";
-import { asset } from "./site";
 import type { Work } from "./works";
 
 export type Heading = { id: string; text: string; level: 2 | 3 };
@@ -35,7 +34,7 @@ const Image = ({ src, alt = "", title }: ComponentProps<"img">) => {
   if (typeof src !== "string") {
     return null;
   }
-  return <NextImage src={asset(src)} alt={alt} title={title} width={0} height={0} sizes="100vw" className="h-auto w-auto max-w-full" />;
+  return <NextImage src={src} alt={alt} title={title} width={0} height={0} className="h-auto w-auto max-w-full" />;
 };
 
 const Table = (props: ComponentProps<"table">) => {
@@ -57,14 +56,7 @@ type FigureProps = {
 const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
   return (
     <figure>
-      <NextImage
-        src={asset(src)}
-        alt={alt ?? caption ?? ""}
-        width={width ?? 0}
-        height={height ?? 0}
-        sizes="(min-width: 1024px) 768px, 100vw"
-        className="mx-auto h-auto w-auto max-w-full rounded-lg border border-base-300"
-      />
+      <NextImage src={src} alt={alt ?? caption ?? ""} width={width ?? 0} height={height ?? 0} className="mx-auto h-auto w-auto max-w-full rounded-lg border border-base-300" />
       {caption && <figcaption className="text-center">{caption}</figcaption>}
     </figure>
   );

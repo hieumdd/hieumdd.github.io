@@ -86,8 +86,11 @@ export const WorkList = ({ works, domains, technologies }: WorkListProps) => {
           }}
         />
       </div>
-      <div ref={listRef} aria-live="polite" className="scroll-mt-8 space-y-4">
-        {pageWorks.length > 0 ? (
+      <div ref={listRef} className="scroll-mt-8 space-y-4">
+        <output className="block text-sm text-muted">
+          {visible.length === 0 ? "No works match these filters." : `${visible.length} ${visible.length === 1 ? "work" : "works"}`}
+        </output>
+        {pageWorks.length > 0 && (
           <ul className="grid gap-4 md:grid-cols-2">
             {pageWorks.map((work) => (
               <li key={work.slug}>
@@ -95,8 +98,6 @@ export const WorkList = ({ works, domains, technologies }: WorkListProps) => {
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-muted">No works match these filters.</p>
         )}
         {pageCount > 1 && <Pagination page={page} pageCount={pageCount} onPage={goToPage} />}
       </div>

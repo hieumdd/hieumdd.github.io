@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { cache } from "react";
 import { z } from "zod";
 
 const worksDir = path.join(process.cwd(), "content/works");
@@ -54,10 +55,10 @@ export const loadWorks = (dir: string, { includeDrafts, publicDir: publicRoot = 
     .toSorted((a, b) => b.meta.date.localeCompare(a.meta.date) || a.meta.slug.localeCompare(b.meta.slug));
 };
 
-export const getWorks = (): Work[] => {
+export const getWorks = cache((): Work[] => {
   const includeDrafts = process.env.NODE_ENV === "development" || process.env.SHOW_DRAFTS === "1";
   return loadWorks(worksDir, { includeDrafts });
-};
+});
 
 export const getFeaturedWorks = (limit = 4): Work[] => {
   return getWorks()

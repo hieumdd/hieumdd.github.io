@@ -48,7 +48,7 @@ Drafts show in `npm run dev` with a badge and are left out of the published site
 
 ## Deploy
 
-A push to `master` runs the checks and deploys. The site is served from the root of the `hieumdd.github.io` user site, so `NEXT_PUBLIC_BASE_PATH` in `.env.production` is empty. To serve it under a subpath (a project site), set it to that path, such as `/repo-name`, and check `url` in `src/lib/site.ts`.
+A push to `master` runs the checks and deploys. The site is served from the root of the `hieumdd.github.io` user site; its URL is `url` in `src/lib/site.ts`.
 
 ## Still missing
 

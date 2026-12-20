@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { asset } from "../lib/site";
 import type { WorkMeta } from "../lib/works";
 import { DraftBadge } from "./draft-badge";
 import { WorkTags } from "./work-tags";
@@ -12,7 +11,7 @@ export const WorkCard = ({ work, heading: Heading = "h3" }: WorkCardProps) => {
   return (
     <Link href={`/works/${work.slug}/`} className="card h-full bg-base-100 card-border hover:border-primary">
       <figure className="relative aspect-video">
-        <Image src={asset(work.thumbnail)} alt="" fill sizes="(min-width: 1024px) 480px, (min-width: 768px) 50vw, 100vw" className="object-cover" />
+        <Image src={work.thumbnail} alt="" fill className="object-cover" />
       </figure>
       <div className="card-body">
         <WorkTags domains={work.domains} technologies={work.technologies} />

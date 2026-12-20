@@ -13,5 +13,5 @@ paths:
 - Compose class names with `cx`, and define variants with `cva`, both from `class-variance-authority`, instead of template strings.
 - Spacing: `Main` owns page padding and block spacing (`space-y-8 py-8 md:py-12`), so pages don't add their own. Inside a block use `space-y-4`/`gap-4`; for tight groups use `gap-2`.
 - Prefer semantic elements over wrapper `div`s (`header`, `hgroup`, `nav`, `dl`, `time`, `figure`), and collapse wrappers into them where possible.
-- Paths into `public/` go through `asset()` from `src/lib/site.ts`. Use `next/image` instead of `<img>`; prefer `next/link` for links.
+- Refer to files in `public/` by root-relative paths (`/icon.svg`). Use `next/image` instead of `<img>`; prefer `next/link` for links.
 - Font weights are remapped in `globals.css`: `normal` is 500, `medium` 600, `semibold` 700.

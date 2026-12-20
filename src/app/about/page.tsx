@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { ProfilePageJsonLd } from "next-seo";
 
 import { Main } from "../../components/main";
 import { Section, SectionHeader } from "../../components/section";
 import { ContactLinks } from "../../components/contact-links";
+import { pageMetadata, person } from "../../lib/seo";
 import { site } from "../../lib/site";
 
 export const metadata: Metadata = {
   title: "About",
   description: `About ${site.name}, a ${site.role}.`,
-  alternates: { canonical: `${site.url}/about/` },
+  ...pageMetadata("/about/", { type: "profile" }),
 };
 
 const IntroSection = () => {
@@ -98,6 +100,7 @@ const GetInTouchSection = () => {
 const AboutPage = () => {
   return (
     <Main>
+      <ProfilePageJsonLd mainEntity={person} />
       <IntroSection />
       <WhatIDoSection />
       <HowIWorkSection />

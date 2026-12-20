@@ -18,6 +18,7 @@ Personal portfolio: a short introduction, an About page, and a catalog of MDX ca
 - `src/components/`: shared and client components. Every page renders inside `Main`.
 - `src/lib/works.ts`: loads and validates `content/works/*.mdx` frontmatter (zod), handles drafts, and derives domain/technology tags.
 - `src/lib/mdx.tsx`: compiles a work with `@mdx-js/mdx` `evaluate()` and its remark/rehype plugins, and maps MDX elements to components.
+- `src/lib/seo.ts`: per-page canonical and Open Graph metadata (`pageMetadata`), and the person behind the JSON-LD rendered with `next-seo`.
 - `src/lib/site.ts`: site constants, and `asset()`, which adds the base path to any string path into `public/`.
 - `content/works/`: case studies. `kitchen-sink.mdx` is a draft that exercises every element.
 - `scripts/check-export.mjs`: checks `out/` for broken links and assets and for leaked drafts.

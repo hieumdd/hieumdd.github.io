@@ -6,10 +6,11 @@ import { Main } from "../components/main";
 import { WorkCard } from "../components/work-card";
 import { Section, SectionHeader, SectionLink } from "../components/section";
 import { ContactLinks } from "../components/contact-links";
+import { pageMetadata } from "../lib/seo";
 import { site } from "../lib/site";
 import { getFeaturedWorks } from "../lib/works";
 
-export const metadata: Metadata = { alternates: { canonical: `${site.url}/` } };
+export const metadata: Metadata = pageMetadata("/");
 
 const HeroSection = () => {
   return (

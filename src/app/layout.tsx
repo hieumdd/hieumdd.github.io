@@ -8,6 +8,7 @@ import type { PropsWithChildren } from "react";
 
 import { NavigationLinks } from "../components/navigation-links";
 import { ContactLinks } from "../components/contact-links";
+import { sharedOpenGraph } from "../lib/seo";
 import { asset, site } from "../lib/site";
 import "./globals.css";
 
@@ -22,12 +23,7 @@ export const metadata: Metadata = {
   title: { default: title, template: `%s | ${site.name}` },
   description: site.description,
   icons: { icon: { url: asset("/icon.svg"), type: "image/svg+xml" }, apple: asset("/apple-touch-icon.png") },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    siteName: site.name,
-    images: [{ url: asset("/opengraph-image.png"), width: 1200, height: 630, alt: `${site.name}, ${site.role}` }],
-  },
+  openGraph: sharedOpenGraph,
   twitter: { card: "summary_large_image" },
 };
 

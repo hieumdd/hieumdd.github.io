@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 
 import { Main } from "../../components/main";
 import { WorkList } from "../../components/work-list";
+import { pageMetadata } from "../../lib/seo";
 import { site } from "../../lib/site";
 import { getWorks, getWorkTags } from "../../lib/works";
 
 export const metadata: Metadata = {
   title: "Works",
   description: `Data and software engineering case studies by ${site.name}.`,
-  alternates: { canonical: `${site.url}/works/` },
+  ...pageMetadata("/works/"),
 };
 
 const WorksPage = () => {

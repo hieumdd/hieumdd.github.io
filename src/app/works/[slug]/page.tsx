@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArticleJsonLd, BreadcrumbJsonLd } from "next-seo";
 
 import { DraftBadge } from "../../../components/draft-badge";
 import { Main } from "../../../components/main";
 import { WorkTags } from "../../../components/work-tags";
 import { compileWork, type Heading } from "../../../lib/mdx";
-import { asset, site } from "../../../lib/site";
+import { absoluteUrl, defaultOgImage, pageMetadata, person } from "../../../lib/seo";
+import { asset } from "../../../lib/site";
 import { getWorks } from "../../../lib/works";
 
 type Props = PageProps<"/works/[slug]">;
@@ -36,10 +38,14 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
     return {};
   }
 
+  const { meta } = work;
+  const image = meta.thumbnail.endsWith(".svg") ? defaultOgImage : { url: asset(meta.thumbnail), alt: meta.title };
+
   return {
-    title: work.meta.title,
-    description: work.meta.description,
-    alternates: { canonical: `${site.url}/works/${work.meta.slug}/` },
+    title: meta.title,
+    description: meta.description,
+    ...pageMetadata(`/works/${meta.slug}/`, { type: "article", publishedTime: meta.date, tags: [...meta.domains, ...meta.technologies], images: [image] }),
+    ...(meta.draft && { robots: { index: false } }),
   };
 };
 
@@ -64,9 +70,12 @@ const WorkPage = async ({ params }: Props) => {
 
   const { meta } = work;
   const { content, headings } = await compileWork(work);
+  const url = absoluteUrl(`/works/${meta.slug}/`);
 
   return (
     <Main>
+      <ArticleJsonLd headline={meta.title} description={meta.description} url={url} datePublished={meta.date} image={absoluteUrl(meta.thumbnail)} author={person} />
+      <BreadcrumbJsonLd items={[{ name: "Home", item: absoluteUrl("/") }, { name: "Works", item: absoluteUrl("/works/") }, { name: meta.title }]} />
       <Link href="/works/" className="inline-block link text-sm text-muted link-hover">
         <span aria-hidden="true">← </span>All works
       </Link>

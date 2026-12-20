@@ -25,7 +25,6 @@ const write = (filename: string, overrides: Record<string, unknown> = {}) => {
     thumbnail: "/thumbnail.png",
     ...overrides,
   };
-  // JSON values are valid YAML; undefined removes a field.
   const yaml = Object.entries(meta)
     .filter(([, value]) => value !== undefined)
     .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)

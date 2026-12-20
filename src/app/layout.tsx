@@ -1,0 +1,60 @@
+import { GoogleTagManager } from "@next/third-parties/google";
+import { cx } from "class-variance-authority";
+import type { Metadata } from "next";
+import { Quicksand, Roboto_Mono } from "next/font/google";
+import Image from "next/image";
+import Link from "next/link";
+import type { PropsWithChildren } from "react";
+
+import { ContactLinks } from "../components/contact-links";
+import { NavigationLinks } from "../components/navigation-links";
+import { sharedOpenGraph } from "../lib/seo";
+import { site } from "../lib/site";
+
+import "./globals.css";
+
+const quicksand = Quicksand({ subsets: ["latin", "vietnamese"], variable: "--font-quicksand" });
+const robotoMono = Roboto_Mono({ subsets: ["latin", "vietnamese"], variable: "--font-roboto-mono" });
+
+const title = `${site.name} - ${site.role}`;
+const buildYear = new Date().getFullYear();
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site.url),
+  title: { default: title, template: `%s | ${site.name}` },
+  description: site.description,
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml" }, apple: "/apple-touch-icon.png" },
+  openGraph: sharedOpenGraph,
+  twitter: { card: "summary_large_image" },
+};
+
+const Container = ({ as: Tag = "div", className = "", children }: PropsWithChildren<{ as?: "div" | "header" | "footer"; className?: string }>) => {
+  return <Tag className={cx("mx-auto max-w-5xl px-6", className)}>{children}</Tag>;
+};
+
+const RootLayout = ({ children }: LayoutProps<"/">) => {
+  return (
+    <html lang="en" className={cx(quicksand.variable, robotoMono.variable)}>
+      <body className="flex min-h-screen flex-col bg-base-200 font-normal antialiased">
+        <Container as="header" className="navbar justify-between border-b border-base-300">
+          <Link href="/">
+            <Image src="/icon.svg" width={40} height={40} alt={`${site.name}, home`} loading="eager" />
+          </Link>
+          <nav aria-label="Main">
+            <NavigationLinks />
+          </nav>
+        </Container>
+        {children}
+        <Container as="footer" className="footer footer-horizontal items-center justify-between border-t border-base-300 py-8 text-muted">
+          <p>
+            © {buildYear} {site.name}
+          </p>
+          <ContactLinks className="btn-sm" />
+        </Container>
+        <GoogleTagManager {...site.gtm} />
+      </body>
+    </html>
+  );
+};
+
+export default RootLayout;

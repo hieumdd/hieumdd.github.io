@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 420" width="1160" height="420" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16">
+  <rect width="1160" height="420" fill="#ffffff" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#666666" />
+    </marker>
+  </defs>
+
+  <g fill="#ffffff" stroke="#0d0d0d" stroke-width="2">
+    <rect x="30" y="40" width="240" height="230" rx="10" />
+    <rect x="320" y="40" width="240" height="230" rx="10" />
+    <rect x="610" y="40" width="260" height="230" rx="10" />
+    <rect x="610" y="310" width="260" height="80" rx="10" />
+  </g>
+  <g fill="#0d0d0d" stroke="#0d0d0d" stroke-width="2">
+    <rect x="920" y="40" width="210" height="230" rx="10" />
+  </g>
+
+  <g fill="#0d0d0d">
+    <text x="50" y="76" font-weight="600" font-size="18">Raw: STG_*</text>
+    <text x="50" y="108" fill="#666666">Loaded by pipelines</text>
+    <text x="50" y="140">Append-only</text>
+    <text x="50" y="166">JSON payload or</text>
+    <text x="50" y="192">source columns</text>
+    <text x="50" y="218">+ _sys_created_at</text>
+    <text x="50" y="244">Never edited by dbt</text>
+
+    <text x="340" y="76" font-weight="600" font-size="18">Clean: SRC_* (233)</text>
+    <text x="340" y="108" fill="#666666">One folder per source</text>
+    <text x="340" y="140">Incremental merge</text>
+    <text x="340" y="166">Typed, JSON parsed</text>
+    <text x="340" y="192">Latest version per key</text>
+    <text x="340" y="218">Partitioned by day</text>
+    <text x="340" y="244">Local time made explicit</text>
+
+    <text x="630" y="76" font-weight="600" font-size="18">Marts (196)</text>
+    <text x="630" y="108" fill="#666666">One dataset per domain</text>
+    <text x="630" y="140">62 dimensions</text>
+    <text x="630" y="166">44 sales, 25 marketing</text>
+    <text x="630" y="192">18 inventory, 16 finance</text>
+    <text x="630" y="218">14 manufacturing</text>
+    <text x="630" y="244">17 logistics and others</text>
+
+    <text x="630" y="344" font-weight="600" font-size="18">Sheets (99)</text>
+    <text x="630" y="372" fill="#666666">Targets, mappings, listings</text>
+  </g>
+  <g fill="#ffffff">
+    <text x="940" y="76" font-weight="600" font-size="18">Exposures (9)</text>
+    <text x="940" y="108">One per dashboard</text>
+    <text x="940" y="140">Profit and loss</text>
+    <text x="940" y="166">Marketplace P&amp;L</text>
+    <text x="940" y="192">Order processing</text>
+    <text x="940" y="218">Sales KPI, inventory</text>
+    <text x="940" y="244">Web store, production</text>
+  </g>
+
+  <g stroke="#666666" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M270 155H316" />
+    <path d="M560 155H606" />
+    <path d="M870 155H916" />
+    <path d="M740 310V274" />
+  </g>
+  <g fill="#666666" font-size="14" text-anchor="middle">
+    <text x="440" y="310">Run by the source's</text>
+    <text x="440" y="330">ingestion DAG</text>
+    <text x="1025" y="310">Run by the dashboard's</text>
+    <text x="1025" y="330">refresh DAG (+exposure)</text>
+  </g>
+</svg>

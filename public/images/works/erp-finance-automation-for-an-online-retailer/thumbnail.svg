@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#0d0d0d"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="675" fill="#f5f5f5"/>
+  <!-- payments -->
+  <g fill="#ffffff" stroke="#666666" stroke-width="4">
+    <rect x="100" y="150" width="190" height="80" rx="16"/>
+    <rect x="100" y="297" width="190" height="80" rx="16"/>
+    <rect x="100" y="445" width="190" height="80" rx="16"/>
+  </g>
+  <g stroke="#666666" stroke-width="6" stroke-linecap="round">
+    <path d="M135 190H255"/><path d="M135 337H255"/><path d="M135 485H255"/>
+  </g>
+  <g stroke="#0d0d0d" stroke-width="6" fill="none" marker-end="url(#head)">
+    <path d="M320 190H370V300H410"/><path d="M320 337H410"/><path d="M320 485H370V375H410"/>
+  </g>
+  <!-- calendar / schedule -->
+  <rect x="440" y="250" width="150" height="175" rx="16" fill="#ffffff" stroke="#0d0d0d" stroke-width="4"/>
+  <rect x="440" y="250" width="150" height="45" rx="16" fill="#0d0d0d"/>
+  <g fill="#ebebeb">
+    <rect x="465" y="320" width="26" height="26" rx="6"/><rect x="507" y="320" width="26" height="26" rx="6"/><rect x="549" y="320" width="26" height="26" rx="6"/>
+    <rect x="465" y="365" width="26" height="26" rx="6"/><rect x="507" y="365" width="26" height="26" rx="6"/>
+  </g>
+  <rect x="549" y="365" width="26" height="26" rx="6" fill="#0d0d0d"/>
+  <path d="M620 337H700" stroke="#0d0d0d" stroke-width="6" marker-end="url(#head)"/>
+  <!-- journal entry document -->
+  <rect x="730" y="110" width="380" height="455" rx="16" fill="#ffffff" stroke="#0d0d0d" stroke-width="4"/>
+  <rect x="770" y="150" width="140" height="28" rx="8" fill="#0d0d0d"/>
+  <g stroke="#ebebeb" stroke-width="4"><path d="M770 215H1070"/><path d="M770 380H1070"/></g>
+  <g fill="#f5f5f5" stroke="#666666" stroke-width="3">
+    <rect x="770" y="240" width="300" height="40" rx="8"/>
+    <rect x="800" y="296" width="270" height="40" rx="8"/>
+    <rect x="800" y="400" width="270" height="40" rx="8"/>
+    <rect x="800" y="456" width="270" height="40" rx="8"/>
+  </g>
+  <rect x="770" y="296" width="8" height="40" rx="4" fill="#0d0d0d"/>
+  <g fill="#666666"><rect x="790" y="256" width="120" height="8" rx="4"/><rect x="990" y="256" width="60" height="8" rx="4"/></g>
+</svg>

@@ -1,0 +1,218 @@
+---
+title: ERP Finance Automation for an Online Mattress Retailer
+description: A TypeScript SuiteScript project that replaces manual ERP journal entries with scheduled scripts for bank-in-transit cash and voucher adjustments.
+date: "2024-04-15"
+domains:
+  - Retail
+  - Finance
+type: Professional
+technologies:
+  - TypeScript
+  - NetSuite
+  - SuiteScript
+  - Jest
+thumbnail: /images/works/erp-finance-automation-for-an-online-retailer/thumbnail.png
+featured: true
+draft: false
+---
+
+An Online Mattress and Bedding Retailer sells through its web store and more than 200 physical stores, and runs the whole business on a cloud ERP: orders, inventory, the general ledger, and several legal entities. The ERP does the bookkeeping, but a handful of daily accounting routines were never built into it. They lived in the heads and spreadsheets of the accountants who ran them, and every one of them ended with someone keying a journal entry by hand.
+
+I built the project that automated those routines inside the ERP itself. It is a small TypeScript codebase of about a thousand lines, compiled to SuiteScript 2.1 and deployed with the vendor's SuiteCloud CLI. This case study covers what the finance team did by hand, how the scripts are structured, the decisions that kept the books correct, and what I would change.
+
+<Metrics
+  items={[
+    { value: "~2 h → 0", label: "Daily accountant time on bank-in-transit entries" },
+    { value: "7", label: "Payment channels reconciled automatically" },
+    { value: "11", label: "Scripts deployed to production" },
+    { value: "0", label: "Manual journal entries for these routines" },
+  ]}
+/>
+
+## Overview
+
+The project is a single SuiteCloud account customization project. Everything is source-controlled, built with Gulp, and uploaded to the ERP's file cabinet. It contains:
+
+- **Two scheduled scripts that post journal entries.** One books cash that is in transit between a payment channel and the bank. The other reclasses voucher discounts between accounts at the end of each day.
+- **A REST endpoint** that takes batches of journal entries from the bank-feed integration and posts them.
+- **A Suitelet that serves SuiteQL results as JSON**, cached for five minutes, which feeds an internal sales dashboard.
+- **A user event script** that sends a lead's details to the customer engagement platform when a store creates a lead.
+- **A scheduled CSV import** for item price lists, picked up from a folder in the file cabinet.
+- **Two small tools for accountants**: a form that deletes a pasted list of journal entry IDs through a Map/Reduce script, and a role-restricted saved search for the price import.
+
+I was the data engineer on the finance data team and wrote this alongside the data platform, working with two accountants who owned the routines and signed off every posting rule.
+
+<Figure
+  src="/images/works/erp-finance-automation-for-an-online-retailer/architecture.svg"
+  alt="Scheduled scripts read transactions through saved datasets in the ERP, group them by subsidiary and account, create journal entries, and email a summary to the accountants. A REST endpoint, a SuiteQL Suitelet, and a user event script connect the ERP to the bank feed, a dashboard, and a customer engagement platform."
+  caption="Scheduled scripts read, group, post, and report; three smaller entry points connect the ERP to other systems."
+  width={1200}
+  height={520}
+/>
+
+## Problem
+
+### Cash in transit
+
+Customers pay in stores by card terminals, QR wallets, and cash that is wired to the head office. Each payment channel settles to the bank one or two business days later, and some settle in bulk. In the ledger, the sale is recorded when the customer pays, but the bank statement shows the money later. Until the two match, the cash must sit in a **bank in transit** account.
+
+Each morning, an accountant would:
+
+1. Export the previous day's customer payments and deposits, filtered by channel.
+2. Group them by the store's legal entity and region.
+3. Work out the posting date for each channel, skipping weekends.
+4. Key a journal entry per group, with a debit for the in-transit account and a credit line for every store, so the cost center reports stayed right.
+5. For stores that belong to a subsidiary, key an **intercompany** entry with a balancing pair of lines on the head office side.
+
+It took about two hours on a normal day, and a Monday took longer because it covered the weekend. Mistakes were common: a wrong account, a store credited to the wrong cost center, or a missed channel. Each one surfaced days later during bank reconciliation.
+
+### Voucher adjustments
+
+The marketing team issues discount vouchers that customers redeem in stores. The point-of-sale integration books a redeemed voucher to a marketing expense account, but finance wants the discount shown against revenue as a contra account. Every evening, an accountant totaled voucher lines per account and cost center and posted a reclass entry. It was short but tedious, and it was the first thing skipped on a busy day.
+
+### Requirements
+
+1. **No change to the accounting.** Posting rules stay exactly as the accountants defined them; the scripts only do the typing.
+2. **Idempotent and visible.** A rerun must not double-post, and the accountants must see every entry created without opening the ERP.
+3. **Runs inside the ERP.** No external servers: the finance team already trusted the ERP's audit trail, permissions, and period locks.
+4. **Changes ship like code.** The accountants' rules change a few times a year, and each change needs review and a way back.
+
+## Architecture
+
+### Why SuiteScript, not an external job
+
+The data platform already pulled the ERP's data into a warehouse, so a warehouse job that called the ERP's API was the obvious alternative. I chose scripts inside the ERP for three reasons:
+
+- **Transactional integrity.** A journal entry created by a script in the ERP is validated against the open period, subsidiary rules, and mandatory fields at save time. An external job would see those errors only after a failed API call.
+- **Governance.** SuiteScript has per-script usage limits, but a daily job posting a few dozen entries sits far below them, and the ERP's own script log shows every run.
+- **Permissions.** The entries post under a dedicated integration employee, so the accountants could filter the audit trail to see what the automation did.
+
+### Project layout
+
+The code is a single folder of small modules, where an entry point is a thin file and the rules live in a service:
+
+| File type  | Suffix     | Responsibility                                                        |
+| :--------- | :--------- | :-------------------------------------------------------------------- |
+| Scheduled  | `.sss`     | Decides which dates and channels to run, then calls a service         |
+| Service    | `.service` | Reads transactions, applies the posting rule, creates journal entries |
+| Config     | `.config`  | Per-channel settings: accounts and settlement delay                   |
+| Enum       | `.enum`    | Named constants for accounts, locations, subsidiaries, employees      |
+| Suitelet   | `.sl`      | Forms and JSON endpoints                                              |
+| RESTlet    | `.rl`      | The endpoint the bank-feed integration posts to                       |
+| User event | `.ue`      | Reacts to record changes                                              |
+| Map/Reduce | `.mr`      | Bulk jobs that exceed a single script's limits                        |
+
+The ERP's `Objects` folder holds every script deployment, saved dataset, saved search, and custom center link as XML, so the deployment is code too. A new script means a TypeScript file and a matching XML file in the same pull request.
+
+### Build and deploy
+
+The ERP loads plain AMD modules, so the build compiles each TypeScript file with `gulp-typescript`, minifies it with Terser, and writes it to the project's file-cabinet folder. A second Gulp task uploads the output with the SuiteCloud CLI. Third-party libraries (Day.js, Lodash, Nunjucks) are vendored as AMD builds with local type declarations, because the ERP can't install packages.
+
+## Implementation
+
+### Bank in transit
+
+The scheduled script runs every morning. It decides what to process, then loops over a **channel configuration**:
+
+```ts title="bank-in-transit.config.ts"
+export const BankInTransitConfig: BankInTransitConfig[] = [
+  {
+    name: "Payment Gateway Online",
+    accounts: [Account.GATEWAY_ONLINE],
+    dateFactory: addBusinessDaysFactory([6, 0], 1),
+  },
+  {
+    name: "Payment Gateway Offline",
+    accounts: [Account.GATEWAY_STORE_1, Account.GATEWAY_STORE_2],
+    dateFactory: addBusinessDaysFactory([6, 0], 2),
+  },
+  {
+    name: "Cash Wire",
+    accounts: CASH_WIRE_ACCOUNTS,
+    dateFactory: (start) => start, // posts on the same day
+  },
+];
+```
+
+Each channel declares the ledger accounts it uses and a `dateFactory` that turns the sale date into the posting date. The factory skips weekends and adds the channel's settlement delay in business days, so a card sale on Friday posts on Tuesday for a two-day channel. Adding a channel is one object in this file.
+
+Which dates the script processes depends on the weekday, in the retailer's time zone (UTC+7):
+
+- **Tuesday to Friday:** yesterday.
+- **Monday:** Saturday and Sunday, since stores trade on weekends.
+- **Saturday and Sunday:** nothing, because accountants don't want entries stamped on a weekend.
+
+The service reads the transactions through a **saved dataset** that accountants can open and audit in the ERP's analytics tools. The script loads it, adds conditions for the date, the transaction types, and the channel's accounts at run time, and returns mapped rows. Keeping the base query as a dataset meant an accountant could verify a day's numbers in the same UI they already used.
+
+Rows are grouped by the tuple of legal entity, parent location, debit account, and credit account. Each group becomes one entry, in one of two shapes:
+
+- **Head office stores:** a single journal entry, one debit for the group total and one credit line per store, with the store's cost center on every line.
+- **Subsidiary stores:** an intercompany entry with four kinds of lines. The subsidiary debits a clearing account and credits each store, and the head office debits the bank in transit account and credits the same clearing account. Both sides balance on their own, so each legal entity's books stay closed.
+
+### Voucher adjustments
+
+The evening script is simpler. A static map pairs each marketing-expense account with the contra-revenue account that should hold the discount. The service reads the day's invoices and credit memos through a second dataset, sums by account and cost center, and posts one entry with a credit and a debit pair per group. A short list of exceptions, such as one account that reverses direction, lives in the same map.
+
+### One shared way to create entries
+
+Both services call a shared `createJE` that wraps record creation:
+
+- It sets the memo with a fixed prefix, the routine's name, and the date, so entries are searchable and the accountants know what created them.
+- It stamps two custom body fields (journal type and cash flow code) that the month-end reports filter on.
+- It catches a save failure, logs the error with the data that caused it, and returns nothing instead of throwing, so one bad group doesn't stop the other channels.
+- After a run, `sendCreateJEResult` renders a Nunjucks email template with a link to each created entry and sends it to the finance mailbox and the BI team.
+
+### The other entry points
+
+- **Bank feed endpoint.** A RESTlet accepts `{ entries: [...] }` from the bank-feed integration, validates nothing it doesn't own, creates each entry (intercompany or standard), and sends the same summary email. It reuses `createJE`, so a manual entry and an automated one are indistinguishable.
+- **SuiteQL Suitelet.** It loads a query template from the file cabinet, renders the month's start and end into it with Nunjucks, runs it, and returns JSON. The result is cached for five minutes, so a dashboard refreshing every few seconds costs the ERP one query per window.
+- **Lead hook.** After a lead is created, a user event script looks up its name, phone, email, and product interests, and posts a `Store_lead_log` event to the engagement platform. The platform uses it to start a follow-up message the same hour.
+- **Item price import.** A scheduled script looks for `Import.csv` in a folder, submits it to a saved CSV import, and deletes the file, so the merchandising team just drops a file. A missing file is a normal outcome, not an error.
+
+## Challenges and trade-offs
+
+### Idempotency without a database
+
+The scripts have no state of their own, and the ERP has no unique key on a journal entry. If the Monday run failed half way and an accountant triggered it again, entries would double.
+
+I considered storing a run marker in a custom record, but chose a lighter rule that works with the ERP's own data: every entry's memo contains the routine, the channel, and the input date. The first thing the service does is check whether an entry with that memo already exists, and it skips the group if so. It is not a lock, but the scripts run once per day, and the memo check catches the case that actually happened: a manual rerun.
+
+### Weekends and dates in two time zones
+
+Dates caused the most defects. The ERP stores some dates in UTC and some in the account's time zone, while the business thinks in UTC+7. A script that ran at 1 a.m. local time was still on "yesterday" in UTC. I convert "now" to UTC+7 once at the top of each entry point, format it as `YYYY-MM-DD`, and pass strings, never `Date` objects, between functions. The business-day helper is a pure function, so it got the project's first unit tests, covering Fridays before a holiday weekend and a Monday that follows a Sunday.
+
+### Governance limits
+
+A scheduled script has a usage budget, and creating a journal entry with 200 lines is expensive. Stores are grouped before posting, so a typical day is a few dozen entries, but a month-end catch-up after a failed run was close to the limit. I kept the scheduled scripts and moved only the bulk delete tool to Map/Reduce, where each entry is a separate unit of work. For a catch-up, the accountants run the scheduled script from the UI for one date at a time.
+
+### Fail loudly, but only once
+
+An exception inside a service would fail the whole script and email nobody. Swallowing it hid problems. The compromise was logging at error level inside `createJE`, skipping the group, and including a count of failed groups in the summary email. The accountants see it in the same message as the successes.
+
+### Hard-coded accounts
+
+The enums hold the ledger account numbers as constants, which is rigid: renaming an account means a code change and a deploy. A custom record of mappings would have let accountants edit them. I kept them in code because the rules change rarely, a pull request gives the reviewer a diff to check, and an editable mapping would have been an unreviewed way to change a posting.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "~2 h → 0", label: "Daily accountant time on bank-in-transit entries" },
+    { value: "~1 day → same day", label: "Lag before cash discrepancies were found" },
+    { value: "0", label: "Duplicate entries since launch" },
+    { value: "5 min", label: "Cache window for the dashboard query" },
+  ]}
+/>
+
+- The two accountants who ran the bank-in-transit routine now open a summary email, click through a few entries, and spend the freed time on reconciliation.
+- Discrepancies between a payment channel's settlement report and the ledger appear the day after the sale, because the entry exists to compare against.
+- Month-end close dropped by half a day, since the voucher reclass is always complete.
+- The route from "accountant changes a rule" to "script behaves differently" is a reviewed pull request with a diff.
+
+## Lessons learned
+
+- **Start from the accountants' spreadsheet.** The first version of the rules came from reading the saved steps, and the exceptions (the account that reverses, the channel that posts the same day) came only from watching them work.
+- **Make the audit trail the interface.** Dedicated author, fixed memos, and an email with links did more for trust than any test, because the accountants could check the automation the way they already checked each other.
+- **Write tests before the first date bug.** Date logic was the one place where a mistake silently produced a plausible entry on the wrong day. I would write the business-day tests on day one.
+- **Prefer a config object over a clever function.** Every new channel was a four-line change in the config, and the accountants could read it.
+- **Add a run marker earlier.** The memo check works, but a small custom record with a status per run and date would also give a place to show failed groups in the UI.

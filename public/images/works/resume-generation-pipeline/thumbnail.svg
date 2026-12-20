@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#0d0d0d"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="675" fill="#f5f5f5"/>
+  <g fill="#ffffff" stroke="#ebebeb" stroke-width="4">
+    <rect x="80" y="110" width="380" height="90" rx="16"/>
+    <rect x="80" y="240" width="380" height="90" rx="16"/>
+    <rect x="80" y="370" width="380" height="90" rx="16"/>
+    <rect x="80" y="500" width="380" height="90" rx="16"/>
+  </g>
+  <g stroke="#666666" stroke-width="6" stroke-linecap="round">
+    <path d="M120 155H300"/><path d="M120 285H360"/><path d="M120 415H260"/><path d="M120 545H330"/>
+  </g>
+  <g stroke="#0d0d0d" stroke-width="6" fill="none" marker-end="url(#head)">
+    <path d="M480 155L660 215"/><path d="M480 285L660 285"/><path d="M480 415L660 355"/><path d="M480 545L660 425"/>
+  </g>
+  <rect x="680" y="100" width="440" height="475" rx="16" fill="#ffffff" stroke="#0d0d0d" stroke-width="4"/>
+  <g stroke="#0d0d0d" stroke-width="10" stroke-linecap="round">
+    <path d="M730 160H900"/>
+  </g>
+  <g stroke="#666666" stroke-width="6" stroke-linecap="round">
+    <path d="M730 205H1000"/><path d="M730 250H960"/>
+    <path d="M730 320H1070"/><path d="M730 360H1040"/><path d="M730 400H1070"/>
+    <path d="M730 470H1070"/><path d="M730 510H1000"/>
+  </g>
+</svg>

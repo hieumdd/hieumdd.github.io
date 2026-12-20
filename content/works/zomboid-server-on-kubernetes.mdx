@@ -1,0 +1,301 @@
+---
+title: Project Zomboid Server on Kubernetes with Helm
+description: A Helm chart that runs a persistent Project Zomboid dedicated server on Google Kubernetes Engine, with a stable public IP, a persistent world, and one namespace per server.
+date: "2026-12-20"
+domains:
+  - Gaming
+type: Personal
+technologies:
+  - Kubernetes
+  - Helm
+  - Docker
+  - Google Cloud
+thumbnail: /images/works/zomboid-server-on-kubernetes/thumbnail.png
+featured: false
+draft: false
+---
+
+## Overview
+
+A group of friends wanted a private Project Zomboid server, a multiplayer zombie survival game. The world is persistent: players build bases, farm, and lose vehicles over weeks, so the server has to stay up, keep its save, and keep the same address. The first server ran on a laptop and a shared hosting plan. It went down whenever the laptop slept, and the host's price grew with the player count.
+
+I moved it to a Kubernetes cluster I already ran on Google Cloud, and wrapped it in a small Helm chart. The chart provisions everything one server needs: a pod, a disk for the world, a public address, and its configuration. A single command installs a new server in its own namespace, so a second world costs one command and not an afternoon.
+
+<Metrics
+  items={[
+    { value: "1", label: "command to install a server" },
+    { value: "4", label: "UDP ports, one static public IP" },
+    { value: "20 Gi", label: "persistent volume per world" },
+    { value: "< 5 min", label: "from empty namespace to joinable server" },
+  ]}
+/>
+
+### What I owned
+
+- The Helm chart: templates, values, and the install commands.
+- The network setup: a reserved IP and a UDP load balancer.
+- Persistence, restore of an existing world, and secrets handling.
+- Resource sizing and the upgrade procedure.
+
+## Problem
+
+### A game server is not a web service
+
+Most things that run on Kubernetes are stateless, scale by adding replicas, and speak HTTP. A game server is the opposite:
+
+| Web service                     | Game server                                   |
+| ------------------------------- | --------------------------------------------- |
+| Many identical replicas         | Exactly one process owns the world            |
+| Stateless, or state in a DB     | State is files on a local disk                |
+| HTTP behind an ingress          | UDP on several fixed ports                    |
+| Rolling update with no downtime | Two copies on one save corrupt it             |
+| Hostname behind a proxy         | Players type an IP address into a game client |
+
+Every default in a standard chart assumes the left column. Each one had to be turned off or replaced.
+
+### What went wrong before
+
+1. The laptop host slept, updated, or lost its connection, and everyone was kicked.
+2. The address changed, so friends had to be sent a new IP.
+3. A crash during a save left a world that would not load, and the only backup was a copy someone made by hand.
+4. Configuration lived in a text file on the host, so nobody knew which settings the running server used.
+
+### Requirements
+
+1. The address survives any restart or redeploy.
+2. The world survives a pod restart, a node replacement, and an upgrade.
+3. Never run two pods on the same world.
+4. Passwords stay out of the chart's templates and the image.
+5. Another server is one command, and does not touch the first.
+
+<Callout type="info" title="Why Kubernetes for one server">
+  The cluster already existed, so the marginal cost was small. What I wanted was repeatability: the full server described in files, and a restart that returns the same server.
+</Callout>
+
+## Architecture
+
+### One server
+
+A server is six Kubernetes objects: a Deployment, a Service, a PersistentVolumeClaim, a ConfigMap, a Secret, and a ServiceAccount. The chart renders them all from one values file.
+
+<Figure
+  src="/images/works/zomboid-server-on-kubernetes/architecture.svg"
+  alt="Players connect over UDP to a load balancer with a static IP, which forwards to a single server pod. The pod reads a config map and a secret, and mounts a persistent volume."
+  caption="One namespace holds one server and everything it needs."
+  width={960}
+  height={420}
+/>
+
+I used a community-maintained container image for the Project Zomboid dedicated server, and pinned it to an exact version tag. The game updates often and mods can break on a new build, so a version bump is something I do on purpose.
+
+### Namespace per server
+
+Each server is a Helm release named after its namespace. The Makefile takes only a namespace name, which becomes the release name, the Kubernetes namespace, and the value the templates use.
+
+<Figure
+  src="/images/works/zomboid-server-on-kubernetes/namespace-per-server.svg"
+  alt="One Helm chart installs two releases, each in its own namespace with its own pod, volume, and IP."
+  caption="Two servers share a chart and nothing else."
+  width={960}
+  height={360}
+/>
+
+Isolation by namespace means a bad upgrade of one world cannot touch another, and deleting a namespace removes a server completely.
+
+### Four decisions that shaped the chart
+
+| Decision                                     | Why                                                                                 |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| One replica, `Recreate` strategy             | Two pods on one world corrupt it, so the old pod must stop first                    |
+| A `LoadBalancer` with a fixed IP             | Players need an address that never changes                                          |
+| A single volume with two subpaths            | The world and the downloaded mods share a disk but stay separate on the file system |
+| Config in a ConfigMap, passwords in a Secret | The settings can be reviewed and diffed, and the passwords never print with them    |
+
+## Implementation
+
+### The Deployment
+
+The rollout strategy is the most important line in the chart. A default rolling update starts a new pod before the old one stops, and for a server that writes to a disk, that is a recipe for a corrupted save.
+
+```yaml title="helm/templates/deployment.yaml"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  template:
+    spec:
+      containers:
+        - name: { { .Values.appName } }
+          image: { { .Values.image } }
+          envFrom:
+            - configMapRef:
+                name: { { .Values.appName } }
+            - secretRef:
+                name: { { .Values.appName } }
+          volumeMounts:
+            - name: data
+              mountPath: /home/steam/Zomboid
+              subPath: Zomboid
+            - name: data
+              mountPath: /home/steam/pz-dedicated/steamapps/workshop
+              subPath: workshop
+```
+
+A volume that can be mounted by only one pod at a time is the second safeguard. Even if someone changed the strategy by mistake, the second pod would fail to mount the disk and stay pending.
+
+### Configuration
+
+The image reads its settings from environment variables, so the ConfigMap holds the server name, the ports, the memory limit, and a few switches. The chart passes the whole ConfigMap and the Secret with `envFrom`, so adding a setting is a one-line change.
+
+```yaml title="helm/templates/configmap.yaml"
+data:
+  SERVERNAME: { { .Values.config.serverName } }
+  PORT: { { .Values.ports.port | quote } }
+  UDPPORT: { { .Values.ports.udpPort | quote } }
+  STEAMPORT1: { { .Values.ports.steamPort1 | quote } }
+  STEAMPORT2: { { .Values.ports.steamPort2 | quote } }
+  MEMORY: 4096m
+  MODFOLDERS: workshop,steam,mods
+```
+
+The server's own Java memory setting is lower than the container's limit. A JVM that is allowed to fill the container's whole limit gets killed by the kernel the first time a base is rebuilt, so I left about two gigabytes of headroom.
+
+```yaml title="helm/values.yaml"
+resources:
+  requests:
+    cpu: "2"
+    memory: 2Gi
+  limits:
+    cpu: "2"
+    memory: 6Gi
+```
+
+### The public address
+
+A game client needs an IP and four UDP ports. The Service is a `LoadBalancer` with every port declared as UDP, and a reserved static address named in the values file.
+
+```yaml title="helm/templates/service.yaml"
+metadata:
+  annotations:
+    networking.gke.io/load-balancer-ip-name: { { .Values.gcp.loadBalancerIpName } }
+spec:
+  type: LoadBalancer
+  loadBalancerIP: { { .Values.gcp.loadBalancerIp } }
+  ports:
+    - name: game
+      port: { { .Values.ports.port } }
+      protocol: UDP
+```
+
+Because the address is reserved, it outlives the Service. I can uninstall and reinstall a server, and players still connect to the same IP.
+
+### Secrets
+
+Admin and remote-console passwords live in a separate values file that the Makefile passes with `-f`, and the chart writes them into a Secret. The templates never contain a password, and the ConfigMap, which is safe to print, never holds one either.
+
+### Install and upgrade
+
+The Makefile is the interface. It asks for a namespace and refuses to run without one.
+
+```makefile title="Makefile"
+install: check-namespace
+	helm install $(RELEASE) $(CHART) \
+		--namespace $(NAMESPACE) --create-namespace \
+		--set namespace=$(NAMESPACE) \
+		-f $(CHART)/values-prod.yaml
+```
+
+```bash
+make install NAMESPACE=server-two
+make upgrade NAMESPACE=server-two
+make uninstall NAMESPACE=server-two
+```
+
+The same three commands are editor tasks that prompt for the namespace, so I never have to remember the syntax.
+
+### Restoring an existing world
+
+The old server's save was a folder of database files and map chunks. To bring it over, I scaled the new server to zero, copied the folder onto the volume, and scaled back up. The server reads the world on start and the players find their bases where they left them.
+
+```bash
+kubectl -n server-two scale deployment/zomboid --replicas=0
+kubectl -n server-two cp ./world-backup helper:/data/Zomboid/Saves
+kubectl -n server-two scale deployment/zomboid --replicas=1
+```
+
+## Challenges and trade-offs
+
+### The address was not enough
+
+My first version created the load balancer, and players could not connect. Two things were wrong. The cloud firewall allowed TCP by default, and the game uses UDP. And the Service listed only two of the four ports, so the Steam query ports never reached the pod. A follow-up fix declared every port as UDP and tied the Service to the reserved address. A game server fails silently in this case: the client just says the server is not found.
+
+<Callout type="tip" title="Test a UDP port from outside">
+  A port that answers from inside the cluster tells you nothing about the public path. Check from a machine on another network, and check every port the game uses, not only the
+  main one.
+</Callout>
+
+### Replacing a pod loses players for a minute
+
+A `Recreate` rollout means downtime on every upgrade, usually a minute or two while the new pod starts and the game loads the world. I accepted that. A zero-downtime upgrade needs two processes on one world, which is the exact thing I was preventing. I made the cost small instead: upgrades happen when the server is empty, and the game saves before it stops.
+
+| Choice                   | Rolling update | Recreate              |
+| ------------------------ | -------------- | --------------------- |
+| Downtime on upgrade      | None           | One to two minutes    |
+| Two pods on one world    | Possible       | Impossible            |
+| Risk of a corrupted save | Real           | None from the rollout |
+
+### Memory is two numbers
+
+The game takes a memory setting, and the container has its own limit. If the first is larger than the second, the pod is killed without a log message. If it is much smaller, the game runs out of its own heap. I set the game to 4 GiB, the container limit to 6 GiB, and watched the pod through a long session before I trusted the number.
+
+### Running as root
+
+The image's entrypoint writes to mounted paths that a non-root user cannot create, so the container runs as root. I would rather not, but the options were to fork the image or to add an init container to fix permissions. I kept root, because the pod has no extra privileges, no host access, and sits in its own namespace.
+
+### Secrets in a file
+
+The passwords sit in a values file on my machine, and the chart turns them into a Secret. That keeps them out of the templates, but a values file is not a secret store. For a friend-group server I decided it was enough. For anything with real players, I would move the passwords to a secret manager and mount them.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "99%+", label: "uptime over the first two months" },
+    { value: "0", label: "address changes since the move" },
+    { value: "0", label: "corrupted saves from an upgrade" },
+    { value: "2", label: "worlds running from one chart" },
+  ]}
+/>
+
+### Reliability
+
+The server survived node upgrades, a cluster maintenance window, and a handful of pod restarts without a single player needing a new address. A pod restart returns the same world from the same disk, usually in under two minutes.
+
+### Cost
+
+| Item        | Before                    | After                            |
+| ----------- | ------------------------- | -------------------------------- |
+| Host        | Laptop and a hosting plan | Two vCPUs on an existing cluster |
+| Backups     | Manual copies             | Volume snapshots                 |
+| Extra world | A new plan                | One more namespace               |
+
+### Operations
+
+A new server takes one command and a values file. I can read the whole configuration in one place, diff it, and know that what runs is what the files say. Deleting a world is `make uninstall` and deleting a namespace.
+
+## Lessons learned
+
+1. **Turn off defaults that assume statelessness.** Replicas, rollout strategy, and probes all had to be reconsidered for a process that owns a disk.
+2. **Reserve the address.** A static IP made the server feel like a product and not an experiment.
+3. **Test the public path.** An in-cluster check hides firewall and port mistakes, which are the most common failures for UDP services.
+4. **Make the unsafe state impossible.** `Recreate` and a single-attach disk together mean there is no setting that lets two pods share a world.
+5. **Size the process and the container separately.** The game's memory setting must stay below the container's limit.
+6. **One namespace per server.** It makes install, upgrade, and removal independent, and it is the cheapest isolation Kubernetes offers.
+7. **Write the restore procedure early.** The first real use of the chart was restoring a world, so the restore was tested before it was needed.
+
+### What I would do next
+
+- Schedule volume snapshots and test a restore from one every month.
+- Add a small sidecar that saves the world, then stops the pod, for clean upgrades.
+- Move passwords to a secret manager and drop the values file.
+- Expose server metrics, such as player count and memory use, to a dashboard.

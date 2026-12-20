@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" font-family="system-ui, sans-serif" font-size="15">
+<rect width="960" height="360" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<g stroke="#334155" stroke-width="1.5">
+<rect x="20" y="130" width="200" height="100" rx="10" fill="#dbeafe"/>
+<rect x="260" y="130" width="200" height="100" rx="10" fill="#fde68a"/>
+<rect x="500" y="130" width="200" height="100" rx="10" fill="#bbf7d0"/>
+<rect x="740" y="130" width="200" height="100" rx="10" fill="#e9d5ff"/>
+</g>
+<g fill="#0f172a" text-anchor="middle">
+<text x="120" y="170" font-weight="600">Base network</text><text x="120" y="193" font-size="13">schema-driven entities</text><text x="120" y="212" font-size="13">300+ concepts</text>
+<text x="360" y="170" font-weight="600">Compressed</text><text x="360" y="193" font-size="13">12 compression rules</text><text x="360" y="212" font-size="13">critical path kept</text>
+<text x="600" y="170" font-weight="600">Aggregated</text><text x="600" y="193" font-size="13">roll up to planning</text><text x="600" y="212" font-size="13">grain</text>
+<text x="840" y="170" font-weight="600">Export</text><text x="840" y="193" font-size="13">one table per entity</text><text x="840" y="212" font-size="13">written back</text>
+</g>
+<g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M220 180H255"/><path d="M460 180H495"/><path d="M700 180H735"/></g>
+<text x="480" y="60" text-anchor="middle" font-size="18" font-weight="600" fill="#0f172a">Each layer wraps the one before it</text>
+<text x="480" y="90" text-anchor="middle" font-size="13" fill="#475569">A layer adds concepts and rules. It never edits the layer below.</text>
+<text x="480" y="300" text-anchor="middle" font-size="13" fill="#475569">Any layer can be queried, drawn, or exported.</text>
+</svg>

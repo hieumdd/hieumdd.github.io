@@ -1,0 +1,229 @@
+---
+title: Fortune-Telling Chat Bot on Telegram and Discord
+description: A chat bot that draws tarot cards, reads a Vietnamese Tử Vi birth chart, and interprets a face photo, using LangGraph pipelines that fan out over Gemini calls.
+date: "2026-08-12"
+domains:
+  - Media
+type: Personal
+technologies:
+  - Python
+  - Docker
+  - Kubernetes
+  - Helm
+  - GitHub Actions
+  - LangGraph
+  - Gemini
+  - MongoDB
+thumbnail: /images/works/fortune-telling-chat-bot/thumbnail.png
+featured: false
+draft: false
+---
+
+## Overview
+
+My friends and I have a group chat where someone eventually asks "what does the universe say about this?" and we pull cards or look up a birth chart. The tools for that are scattered across websites with ads, paywalls, and results that stop at one line per card. I built a bot that does it inside the chat, in Vietnamese, with an answer long enough to argue about.
+
+The bot runs on both Telegram and Discord from one codebase. It has three readings, each a command:
+
+- `/tarot <question>` draws three cards, sends the images, and interprets each card against the question.
+- `/ziwei <birth date, time, gender>` builds a Tử Vi Đẩu Số chart, sends the chart image, and writes an analysis of all twelve palaces as a text file, followed by three short summaries.
+- `/facial` takes a portrait photo and returns a physiognomy reading.
+
+Two small helpers sit next to them: a `/donate` command that returns a payment QR code, and a mention-all command that tags every member the bot has seen in a group.
+
+<Metrics
+  items={[
+    { value: "2", label: "Platforms from one codebase" },
+    { value: "3", label: "Reading types, each its own graph" },
+    { value: "15", label: "Model calls in one Tử Vi reading" },
+    { value: "~1 min", label: "From command to full reading" },
+  ]}
+/>
+
+I was the only developer. The bot serves a few dozen people across a handful of group chats, so the design leans on simplicity: no queue, no cache, one small database collection.
+
+## Problem
+
+### What I wanted
+
+1. Answers that read like a person wrote them, in Vietnamese, with the vocabulary the practice uses.
+2. Results that arrive in pieces. A Tử Vi reading takes a minute, and a chat that stays silent for a minute looks broken.
+3. Images and files as first-class replies: the card spread, the chart, a long analysis as a document.
+4. The same behavior on Telegram and Discord, without maintaining two bots.
+
+### Why a single prompt did not work
+
+My first version sent the whole question to the model and returned the answer. It was quick to build and poor in three ways:
+
+- A single reply for a twelve-palace chart was shallow. The model gave each palace a sentence.
+- A long output hit the chat message limit, and splitting it by length cut sentences in half.
+- A reading of a photo had to describe a face and interpret it in one step, and the model blended the two. Descriptions drifted toward whatever the interpretation needed.
+
+The fix was to treat each reading as a small pipeline, with each step doing one thing.
+
+## Architecture
+
+### System view
+
+Every feature is one handler class. It exposes the same three members: a command name for the help menu, a Telegram handler, and a Discord handler. Both platform handlers call the same graph service, so a feature is written once.
+
+<Figure
+  src="/images/works/fortune-telling-chat-bot/architecture.svg"
+  alt="Telegram and Discord command handlers both feed a per-feature handler. The handler routes to a tarot graph, a Tử Vi graph, a face reading graph, or a donate and mention-all helper. The three graphs call a hosted language model. The mention-all helper reads from a document database."
+  caption="Two platforms, one handler per feature, one graph per reading"
+  width={960}
+  height={400}
+/>
+
+### Why graphs
+
+Each reading is a LangGraph `StateGraph`. The state carries the conversation, the intermediate results, and a list of outgoing bot messages. Nodes are plain callables, so a step that needs the model gets the chat model injected, and a step that does not (drawing random cards) never touches it.
+
+This gave me three things for free:
+
+- **Fan-out.** A node can return one `Send` per work item, and the framework runs them in parallel and merges the results into state.
+- **Streaming.** The graph yields after every node, so the handler can send each result the moment it exists.
+- **Typed state.** A missing field fails at the node that needed it, not three steps later.
+
+### Fan-out over the work
+
+The Tử Vi reading is the clearest case. A chart has twelve palaces, and each palace deserves its own analysis.
+
+<Figure
+  src="/images/works/fortune-telling-chat-bot/fan-out.svg"
+  alt="A question goes into an extraction step that produces a structured chart. The chart fans out to twelve palace analysis steps that run in parallel. Their results come back together at a summarize step that runs three views in parallel, and the output goes to the chat."
+  caption="One chart fans out to twelve analyses, then to three summaries"
+  width={960}
+  height={360}
+/>
+
+The tarot graph has the same shape with three cards. The face reading is a straight line: extract features, validate, interpret.
+
+## Implementation
+
+### One handler, two platforms
+
+Each handler defines the command name once, then builds a Telegram `CommandHandler` and a Discord command around the same loop. The loop iterates over the graph's stream, and sends the last bot message of each node as soon as it appears.
+
+```python title="tarot_handler.py"
+for _, state in self.tarot_graph_service.run(question):
+    bot_messages = state.get("bot_messages", [])
+    if not bot_messages:
+        continue
+    await bot_messages[-1].reply_telegram(update)
+    await asyncio.sleep(0.25)
+```
+
+A bot message is a small class with a `reply_telegram` method and a `reply_discord` method: `TextMessage`, `ImageMessage`, `ImageAlbumMessage`, and `FileMessage`. A graph node says what to send, and the message class knows how each platform wants it. The short sleep keeps messages in order and under the platform rate limits.
+
+### Tarot: random, then analyze in parallel
+
+The first node is not a model call at all. It samples three cards from the deck, picks upright or reversed for each, and queues the images as an album. The user sees the spread within a second, before any model has run.
+
+```python title="tarot_node.py"
+def __call__(self, state: TarotTellingState):
+    question = state["messages"][0].content
+    return [Send(self.node_id, TarotCardAnalyzeState(question=question, tarot_card=tc)) for tc in state["tarot_cards"]]
+```
+
+Each card is analyzed against the question in its own call, with the card name, orientation, and meaning in the prompt. A final node reads the three analyses and writes the summary.
+
+### Tử Vi: structured extraction first
+
+A birth chart needs exact inputs, but people type "sinh 1/1/1990 lúc 8h sáng, nam". The first node asks the model for a structured result with a schema: date, time, gender, and an `error` field. If `error` is set, a conditional edge routes to a node that tells the user, in Vietnamese, what format to use, and the graph ends. No later step runs on bad input.
+
+Valid input goes to a rendering step that produces the chart image. The model then receives that image for each palace analysis, so it reads the stars from the same picture the user sees.
+
+```python title="ziwei_graph.py"
+workflow.add_conditional_edges(
+    ExtractZiweiBirthchart.__name__,
+    ValidateZiweiBirthchart(),
+    {True: HandleZiweiBirthchartError.__name__, False: DumpZiweiBirthchartImage.__name__},
+)
+```
+
+The twelve analyses are written into one text file and sent as a document. The three summaries (the five strongest positive points, five negative points, and five pieces of advice) follow as normal messages. People read the summaries in chat and open the file when they want the detail.
+
+### Face reading: describe, then interpret
+
+The photo goes through two prompts on purpose. The first asks for a neutral, structured description of facial features and forbids interpretation. If the photo is blurry or has no clear face, the model returns an error and the graph stops. The second prompt receives only the structured description, and writes the reading in the voice of a physiognomy practitioner, under 2,000 characters so it fits one message.
+
+Separating them fixed the blending problem. The description is the same whatever the reading wants to say, and I can inspect it when a reading feels off.
+
+### Remembering who is in the group
+
+Telegram does not let a bot list the members of a group, so the bot records them. A message handler upserts each sender into one collection, keyed by chat and user. The mention-all command reads that collection, sorts by first name, and returns one message of HTML links.
+
+```python title="user_service.py"
+def upsert_user(self, user: TelegramUser):
+    return self.collection.update_one({"_id": user._id}, {"$set": user.model_dump()}, upsert=True)
+```
+
+Only people who have spoken since the bot joined appear in the list. That is the cost of the approach, and I added a line to the command's reply that says so.
+
+### Configuration and delivery
+
+Settings come from the environment through `pydantic-settings`: tokens, the model name, and its temperature. Dependencies are locked with `uv`. The image builds in two stages, so the runtime image carries the virtual environment and the source but not the build tools.
+
+A GitHub Actions workflow builds the image on every push and deploys to Kubernetes through a Helm chart. The chart runs the Telegram bot and the Discord bot as two deployments from the same image, differing only in the command.
+
+```yaml title="helm/values.yaml"
+bots:
+  discord:
+    command: ["python", "-m", "app.bot.discord"]
+  telegram:
+    command: ["python", "-m", "app.bot.telegram"]
+```
+
+The deploy job reads the branch name and refuses anything but the development and production branches, with each mapped to its own namespace.
+
+## Challenges and trade-offs
+
+### Output longer than a chat message
+
+A twelve-palace analysis is tens of thousands of characters. Telegram caps a message at 4,096, and Discord at 2,000. I tried chunking and gave up, because a split in the middle of a palace is worse than no reading. Sending the detail as a `.txt` file and keeping chat messages to short summaries fixed it for both platforms.
+
+### Parallel calls versus rate limits
+
+Twelve palace calls at once is fast, and it also trips per-minute quotas on a busy night. I kept the fan-out and wrapped the model client in retries with exponential backoff, using `tenacity`. A reading that is slow once is acceptable, and one that fails halfway is not.
+
+### Blocking the event loop
+
+LangGraph's `stream` is synchronous, and the handlers are async. For a while a long reading froze the bot for everyone in other chats. Because of that, I moved graph execution off the event loop. This is the part I would build differently from the start: the graph services should expose an async interface so the handler never needs to know.
+
+### Prompt state that leaks between requests
+
+The summarize nodes built their prompt on a class attribute and extended it on every call. The prompt grew with each request, and later readings carried the analyses of earlier users. I found it when a summary mentioned a palace from someone else's chart. The prompt is now built inside the call.
+
+### Photos and privacy
+
+A face photo is personal. The bot sends it to the model for one request, does not store it, and keeps only the text description in graph state for the duration of the reading. A short notice in the command's help says so.
+
+### Hosted model versus a local one
+
+I chose a hosted model for Vietnamese quality and for not running a GPU. The price is a dependency on a third party, which I accept for a bot with this audience.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "~1 min", label: "Full Tử Vi reading, 15 model calls" },
+    { value: "< 1 s", label: "Tarot spread shown after the command" },
+    { value: "12×", label: "Faster palace analysis from the fan-out" },
+    { value: "1", label: "Codebase for two platforms" },
+  ]}
+/>
+
+- The group uses it weekly. Tarot is the most used command, because it is quick and needs no input beyond a question.
+- Twelve palace calls in parallel take about as long as the slowest single call, instead of twelve times one call.
+- Adding a platform feature means one handler class. The Discord version of each command cost about thirty lines.
+- Input errors end in a clear message in Vietnamese, and no model time is spent on bad dates.
+
+## Lessons learned
+
+- **Split description from interpretation.** Whenever a step both observes and judges, the judgment shapes the observation. Two prompts with a schema between them are easier to debug than one clever prompt.
+- **Validate before you fan out.** Twelve parallel calls on an unparseable date is twelve wasted calls. A cheap extraction step with an `error` field is the best guard.
+- **Stream partial results.** The perceived speed of the bot comes from the card images arriving first, not from the total time.
+- **Never mutate shared prompts.** A class-level prompt looks harmless and is shared by every request. Build prompts per call.
+- **Next time I would add per-chat history.** Each reading is stateless, so a follow-up like "and what about next year?" starts from nothing. A short memory keyed by chat would make the bot feel conversational.
+- **Next time I would add tests that need no network.** The checks I have call the real model. A fake chat model would let me test routing, state, and message order on every commit.

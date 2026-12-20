@@ -1,0 +1,357 @@
+---
+title: Resume Generation Pipeline with LaTeX, Docker, and Claude Code
+description: A resume built from reusable LaTeX blocks, compiled in a pinned Docker image, and tailored to each job description by Claude Code under written rules.
+date: "2026-12-20"
+domains:
+  - Recruiting
+type: Personal
+technologies:
+  - LaTeX
+  - Docker
+  - GitHub Actions
+  - Claude Code
+thumbnail: /images/works/resume-generation-pipeline/thumbnail.png
+featured: false
+draft: true
+---
+
+## Overview
+
+A resume is a small document with a surprisingly hard maintenance problem. Every job description asks for a different emphasis, so a single file turns into a folder of near-copies: `resume-final.docx`, `resume-final-v2.docx`, `resume-data-platform.docx`. A fix to one bullet has to be repeated in every copy, and no copy is quite the current one.
+
+I replaced that folder with a repository. Each piece of wording is written once, in a LaTeX block. A generic resume is an ordered list of blocks. A tailored resume for one application is a copy of that list in which only the blocks that need different wording are replaced. A Docker image builds any of them to a two-page PDF with one command, and a set of written rules lets Claude Code produce the tailored copy from a job description without inventing anything.
+
+<Metrics
+  items={[
+    { value: "20", label: "tailored applications in the first month" },
+    { value: "1", label: "command to build any resume" },
+    { value: "2 pages", label: "enforced on every build" },
+    { value: "≈ 10 min", label: "from job description to reviewed PDF, down from about an hour" },
+  ]}
+/>
+
+### What I owned
+
+- The repository layout, the LaTeX class, and the build tooling.
+- The Docker image that compiles every resume, and the CI that publishes the generic one.
+- The rules and the skill that let an AI assistant tailor a resume safely.
+
+## Problem
+
+### Copies drift
+
+A word processor stores a resume as one finished document. Tailoring means duplicating it and editing the duplicate. After a dozen applications the same job title has three different descriptions, a changed certification date is fixed in some copies and not others, and nobody can tell which version was sent to whom.
+
+### Layout fights content
+
+Most of the time spent on a resume is not writing. It is nudging a line so a section does not split across pages, restoring a style that a paste destroyed, or re-exporting to PDF with fonts that changed on a different machine. A resume is judged in seconds, so a broken layout costs more than a weak bullet.
+
+### Tailoring is repetitive and risky
+
+Adjusting a resume to a job description follows the same steps every time: read the posting, find what it values, pick the matching experience, reword, and check the length. That is a good job for an assistant. It is also where an assistant does the most harm, because the easy way to match a posting is to claim a tool or a result the candidate never had.
+
+| Pain                         | Effect                                                     |
+| ---------------------------- | ---------------------------------------------------------- |
+| One file per application     | A fix is repeated by hand, and copies disagree             |
+| Manual page layout           | A small edit pushes a section onto a third page            |
+| A build that depends on me   | The PDF looks different on another machine                 |
+| Tailoring by hand            | An hour per application, so fewer applications             |
+| Tailoring by an unguarded AI | Plausible but false claims, which an interviewer can check |
+
+### Requirements
+
+1. Write every sentence once.
+2. Build a byte-for-byte reproducible PDF on any machine, with no TeX installation.
+3. Keep every resume at exactly two pages.
+4. Let an assistant tailor a resume, with no invented facts.
+5. Keep the history of what was sent to each company.
+
+<Callout type="info" title="Why LaTeX">
+  LaTeX separates content from layout completely. Wording lives in plain text files that diff cleanly in Git. Layout lives in one class file. Neither can break the other, which is
+  the property a block-based resume needs.
+</Callout>
+
+## Architecture
+
+### Blocks, a class, and a list
+
+The repository has three kinds of file:
+
+- **Blocks** hold all wording. There is one per employer, project, and section.
+- **`resume.cls`** holds all layout: page margins, fonts, heading style, and two environments, `job` and `project`.
+- **`resume.tex`** is only a list of `\input` lines. It has no wording of its own.
+
+<Figure
+  src="/images/works/resume-generation-pipeline/architecture.svg"
+  alt="Blocks and a class file feed a resume file made of input lines. A pinned image, a make command, and CI turn it into a two-page PDF."
+  caption="Content, layout, and assembly live in separate files. The toolchain only compiles them."
+  width={960}
+  height={420}
+/>
+
+```text
+blocks/
+  header.tex  certifications.tex  education.tex
+  summary/default.tex
+  skills/default.tex
+  experience/<employer>.tex
+  projects/<project>.tex
+resume.cls
+resume.tex
+applications/<yyyy-mm-company>/resume.tex
+```
+
+### One application is a small diff
+
+An application is a copy of `resume.tex`. It starts identical to the generic resume. Tailoring changes it in only two ways:
+
+- **Replace a block.** Copy the block into the application folder, edit the copy, and point one `\input` at it.
+- **Drop or reorder a block.** Delete or move one `\input` line.
+
+Every other `\input` still points at the shared block. A later fix to a shared block, such as a corrected date, reaches every application that has not replaced it. The diff between an application and the generic resume is exactly the tailoring, and it is a few lines long.
+
+```latex title="applications/2026-12-example/resume.tex"
+\documentclass{resume}
+
+\begin{document}
+
+\input{blocks/header}
+
+\input{applications/2026-12-example/summary}
+
+\section*{Experience}
+\input{blocks/experience/current-employer}
+\input{blocks/experience/previous-employer}
+
+\Needspace{4\baselineskip}
+\section*{Projects}
+\input{blocks/projects/group-chat-rag}
+
+\Needspace{10\baselineskip}
+\input{blocks/skills/default}
+
+\input{blocks/certifications}
+\input{blocks/education}
+
+\end{document}
+```
+
+### A pinned toolchain
+
+The PDF is built inside a Docker image, never on the host. The image starts from a TeX Live base and installs a short list of packages, so a build today and a build next year use the same fonts and the same macros.
+
+```dockerfile title="Dockerfile"
+FROM texlive/texlive:latest-basic
+
+RUN ln -s /usr/local/texlive/*/bin/*-linux /opt/texbin
+ENV PATH=/opt/texbin:$PATH
+
+COPY texlive-packages.txt /tmp/
+RUN sed 's/#.*//' /tmp/texlive-packages.txt | xargs tlmgr install
+```
+
+A second rule keeps the image honest: only this image builds a resume. If a tool is missing, the fix is a line in `texlive-packages.txt`, not a second image on the side.
+
+### The assistant's role
+
+Claude Code sits on top of the repository. It does not generate a resume from nothing. It edits a copy of the block list, under rules the repository holds:
+
+- `.claude/rules/blocks.md` covers the shared blocks.
+- `.claude/rules/applications.md` covers a tailored copy.
+- A `new-application` skill turns a job description into an application, step by step.
+
+<Figure
+  src="/images/works/resume-generation-pipeline/application-flow.svg"
+  alt="Five boxes joined left to right: job description, match, tailor, build, review."
+  caption="Tailoring is five steps. The assistant does the first four."
+  width={960}
+  height={360}
+/>
+
+## Implementation
+
+### The layout class
+
+`resume.cls` is short. It sets A4 paper with half-inch margins, a sans-serif font, a ruled heading, tight bullets, and no page numbers. Its two environments are what let a block hold only content:
+
+```latex title="resume.cls"
+% \begin{job}{Title}{Company}{Dates} \item ... \end{job}
+\newenvironment{job}[3]{\subsection*{#1} #2 \hfill #3 \begin{itemize}}{\end{itemize}}
+
+% \begin{project}{Name}{Link} \item ... \end{project}
+\newenvironment{project}[2]{\subsection*{#1} \hfill #2 \begin{itemize}}{\end{itemize}}
+```
+
+A block then reads like data:
+
+```latex title="blocks/experience/example.tex"
+\begin{job}{Data Engineer}{Example Employer}{January 2022 -- July 2024}
+	\item Built an ELT platform that unified 12 sources into one warehouse
+	\item Cut a nightly pipeline from 5 hours to 40 minutes by splitting it by customer
+\end{job}
+```
+
+The class also uses `\Needspace` before the Projects and Skills sections. It asks for a minimum amount of free space, and starts a new page when there is less. That one macro removed most of the manual layout work.
+
+### A single entry point
+
+`make` wraps the Docker call, so building a resume is the same command for the generic one and for any application:
+
+```makefile title="Makefile"
+DOCKER := docker run --rm -v "$(CURDIR)":"$(CURDIR)" -w "$(CURDIR)" $(IMAGE)
+
+build:
+	@docker image inspect $(IMAGE) >/dev/null 2>&1 || docker pull $(IMAGE)
+	$(DOCKER) latexmk -outdir="$(OUT)" "$(REL)"
+	@mkdir -p dist && cp "$(OUT)/$(notdir $(REL:.tex=.pdf))" "dist/$(PDF)"
+
+new:
+	@test -n "$(app)" || { echo "usage: make new app=<name>"; exit 1; }
+	mkdir -p applications/$(app)
+	cp resume.tex applications/$(app)/resume.tex
+```
+
+```bash
+make                                       # generic resume
+make new app=2026-12-example               # start an application
+make SRC=applications/2026-12-example/resume.tex
+```
+
+Build files go to `build/`. The finished, named PDF goes to `dist/hm.<application>.pdf`. Both folders are ignored by Git, because a PDF can always be rebuilt from its source.
+
+### Rules the assistant must follow
+
+The rules are plain Markdown, and they are the most important part of the project. They draw a line between what may change and what may not.
+
+**What tailoring may do:** reorder, emphasize, and reword what is already true. Replace the summary. Drop a bullet that does not matter to this job.
+
+**What it may never do:** add an employer, title, tool, metric, certification, or date that is not already in the blocks. If a job asks for something the blocks do not show, the assistant lists it as a gap and leaves it out.
+
+Three smaller rules keep results consistent:
+
+- A summary is four lines at most, and always opens with the same title. The role changes what follows, never the title.
+- Two blocks can describe the same current job from different angles, such as a startup role and a consulting role. An application picks exactly one, based on the type of company.
+- Skills stay at the default unless a job centers on a stack the default buries. Re-sorting keywords is not a reason to copy the block.
+
+### The application skill
+
+The skill is a checklist the assistant follows from a pasted job description.
+
+1. Name the application from today's date and the company.
+2. Create it with `make new`, never by hand.
+3. Read `resume.tex` and every block it inputs, so the assistant knows what is true.
+4. List the posting's needs and match each to a block. Note what the blocks do not support.
+5. Copy and edit only the blocks that need a change.
+6. Build, and require the output to say `2 pages`.
+7. Render a preview, look at it, and report what changed and which requirements are gaps.
+
+The assistant never commits, pushes, or opens a branch. I review the PDF and the report first.
+
+### Continuous delivery
+
+A GitHub Actions workflow builds the generic resume on every push to `master` that touches a block, the class, or the build file. It uploads the PDF to a shared drive folder under a fixed name, so the link I put in profiles never changes.
+
+```yaml title=".github/workflows/pdf-release.yaml"
+on:
+  push:
+    branches: [master]
+    paths:
+      - blocks/**
+      - resume.tex
+      - resume.cls
+      - latexmkrc
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: xu-cheng/latex-action@v4
+        with:
+          root_file: resume.tex
+      - run: cp build/resume.pdf hm.resume.pdf
+```
+
+A second workflow rebuilds and publishes the Docker image only when the `Dockerfile` or the package list changes. It pushes both an immutable tag with the commit and a `latest` tag.
+
+## Challenges and trade-offs
+
+### Two pages, always
+
+A resume that spills onto a third page for a line is worse than a shorter one. Two mechanisms hold the line. `\Needspace` keeps a heading from sitting alone at the bottom of a page. The build check requires `2 pages` in the latexmk output, and the rule says to tighten wording or drop the least relevant bullet when it overflows. Cutting a bullet turned out to be the right default, because it forces the question of which line the job cares about least.
+
+### A tailored copy can rot
+
+Copying a block makes a tailored resume independent, which also means it no longer receives fixes. I accepted that trade-off in one direction only. A copy is allowed when its wording changes, and never to reorder bullets. The result is that most blocks in an application remain shared, and the few copies are the ones that carry real tailoring.
+
+| Choice               | Always copy everything        | Copy only what changes        |
+| -------------------- | ----------------------------- | ----------------------------- |
+| Fix to a shared fact | Repeated in every application | Reaches every unchanged block |
+| Reading a diff       | Hundreds of lines             | A few lines                   |
+| Risk                 | Silent disagreement           | A copy can hold a stale fact  |
+
+### Facts versus stories
+
+A cover letter or a summary reads better with a story. A story needs detail, and detail is what an assistant makes up. I split content into two classes:
+
+- **Fixed facts**: employers, titles, dates, degrees, certifications, tools, team and company names, and numbers. These are never invented. If a story needs one that is not in the repository, the assistant asks.
+- **Narrative**: motivation, what was hard, what was tried first. The assistant may add plausible detail here, but it lists every invented detail in the chat under "Made up, confirm or cut", and nothing unconfirmed reaches a PDF.
+
+This rule is stricter than it looks. A claim an interviewer can check is a liability. A sentence about what I found frustrating is not.
+
+<Callout type="warning" title="The failure the rules prevent">
+  An unguarded assistant matches a posting by adding the missing keyword. The resume then promises a tool the candidate cannot discuss, and the interview ends at the first
+  follow-up question.
+</Callout>
+
+### One generic resume, two current jobs
+
+For a stretch, two descriptions of the same current role were both accurate, one framed for startup and customer-facing work, the other for conventional data engineering. A resume cannot show both. I kept both blocks, made the generic `resume.tex` input both for previewing, and made every application drop exactly one. The rules say how to choose, and the report says which was picked and why.
+
+### Testing a build I cannot run locally
+
+The release workflows run on GitHub, so I cannot test them on my machine. I wrote that into the repository's rules: any change to a workflow gets flagged as untested, so I read it as a review item and not as a verified result.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "20", label: "tailored applications built from one set of blocks" },
+    { value: "≈ 10 min", label: "to produce and review one application" },
+    { value: "0", label: "unsupported claims in a built PDF" },
+    { value: "100%", label: "of builds at two pages" },
+  ]}
+/>
+
+### Time
+
+| Step                     | Before         | After                    |
+| ------------------------ | -------------- | ------------------------ |
+| Fix a fact everywhere    | Edit each copy | Edit one block           |
+| Create a tailored resume | About an hour  | About ten minutes        |
+| Check the layout         | Open and nudge | Build reports the pages  |
+| Reproduce an old PDF     | Not possible   | `make` on the old commit |
+
+### Quality
+
+The applications differ from the generic resume by a summary and a few reworded bullets, and nothing else. Because every change is a small text diff, reviewing one takes a minute. Every gap the assistant reported, such as a tool the posting wanted and the blocks did not show, was one I would have been tempted to paper over by hand.
+
+### Reproducibility
+
+Every PDF can be rebuilt from its commit with one command. The history shows which wording went to which company, and a fix to a date or a link is a one-line change that reaches every application at once.
+
+## Lessons learned
+
+1. **Write every sentence once.** Blocks turned a resume into data. All the other benefits followed from that.
+2. **Keep layout out of the content.** A class file and two environments removed the work that never involved writing.
+3. **Pin the toolchain.** A container made a PDF a function of a commit and not of a laptop.
+4. **Give an assistant rules, not trust.** The rules about what may change did more for quality than any prompt. Writing them down also made them reviewable.
+5. **Separate facts from stories.** Fixed facts are checked by the reader. Narrative is where an assistant is allowed to be creative, and where it must say so.
+6. **Make the diff the deliverable.** A tailored resume that differs from the base by a few lines is easy to review and hard to get wrong.
+7. **Make every limit a build check.** The page count is only reliable because the build reports it.
+
+### What I would do next
+
+- Add a check that fails a build when an application names a tool that no block mentions.
+- Keep a small library of confirmed stories, each tied to the blocks that support it.
+- Render a preview image in CI, so a layout change shows up in a pull request.

@@ -1,0 +1,268 @@
+---
+title: Intraday Trading Signal Bot for Index Futures
+description: A Telegram bot that watches an index futures contract during trading hours, detects trend-following entries, and posts an annotated chart the moment a candle confirms one.
+date: "2025-08-05"
+domains:
+  - Finance
+type: Personal
+technologies:
+  - Python
+  - Docker
+thumbnail: /images/works/intraday-trading-signal-bot/thumbnail.png
+featured: true
+draft: false
+---
+
+## Overview
+
+I trade the nearest-month futures contract on a national large-cap stock index in my spare time. The strategy I follow is mechanical: a trailing stop built from volatility, and an entry when a short moving average crosses it. A rule that simple should not need me staring at a screen for five hours a day, and it should not depend on whether I remember to look at the right minute.
+
+So I built a bot. It polls a Securities Broker's market data API during trading hours, rebuilds five-minute candles, runs the strategy on the last finished candle, and posts to a private Telegram group only when there is a signal. The message carries a chart with the entry marked, so I can judge it in two seconds from my phone. I also built a `/analyze` command that returns the same chart on demand.
+
+<Metrics
+  items={[
+    { value: "5 min", label: "Candle size the strategy runs on" },
+    { value: "< 10 s", label: "From candle close to alert" },
+    { value: "~600", label: "Lines of Python in the app" },
+    { value: "0", label: "Missed sessions in the last quarter" },
+  ]}
+/>
+
+I was the only developer and the only user. That shaped most of the decisions below: no database, no web UI, and a strategy interface small enough to add a second idea in an evening.
+
+## Problem
+
+### What I wanted
+
+1. An alert only when something happens. A bot that posts every five minutes teaches you to mute it.
+2. An alert that is correct. A signal on a candle that is still forming is noise, because the candle can change before it closes.
+3. Enough context to decide without opening a trading app: the candles, the trailing stop, and where the entry is.
+4. A bot that tells me when it breaks. A silent bot looks identical to a quiet market.
+
+### Why existing tools did not fit
+
+Charting platforms can alert on an indicator cross, but the alert fires on the forming candle and carries no chart. Alert limits on the free plans were too low for the number of conditions I wanted. The broker's own terminal had no alerts at all for derivatives. Writing the rules myself meant I could test them against history before trusting them.
+
+## Architecture
+
+### System view
+
+The app is a single long-running process. A scheduler wakes it only during trading hours, so the rest of the day it costs nothing but memory.
+
+<Figure
+  src="/images/works/intraday-trading-signal-bot/architecture.svg"
+  alt="A scheduler triggers a data provider. A broker API feeds one-minute candles into the data provider, which resamples them to five minutes and passes them to a strategy. The strategy output goes to a chart renderer and then to a chat. An error handler also writes to the chat."
+  caption="One process: schedule, fetch, analyze, render, send"
+  width={960}
+  height={360}
+/>
+
+There are five parts, and each has one job:
+
+- **Broker client.** Handles authentication and pagination for the broker's market data API.
+- **Data provider.** Turns raw one-minute rows into clean candles at the strategy's timeframe.
+- **Strategy.** Computes indicators and signals. It knows nothing about the network or the chat.
+- **Bot handlers.** Glue between the scheduler, the strategy, and Telegram.
+- **Error handler.** Sends any exception to the chat as a file.
+
+### The strategy interface
+
+A strategy is a class with two methods. The base class does everything else: fetching data, finding the last closed candle, choosing the signal, and drawing the chart.
+
+```python title="strategy/_base.py"
+@dataclass
+class BaseStrategy(ABC):
+    symbol: str
+    data_provider: DataProvider
+
+    @abstractmethod
+    def populate_indicators(self, df: pd.DataFrame) -> pd.DataFrame: ...
+
+    @abstractmethod
+    def populate_signals(self, df: pd.DataFrame) -> pd.DataFrame: ...
+
+    def populate_subplots(self, df: pd.DataFrame) -> list[dict]:
+        return []
+```
+
+The split between indicators and signals is deliberate. Indicators are columns on the candle table, so the chart can draw any of them. Signals are two more columns, `Long` and `Short`, holding the entry price on the candle where a rule fires. A strategy never decides how to alert, only where.
+
+### Scheduling around trading hours
+
+The market has a morning session, a lunch break, and an afternoon session, on weekdays only. The cron triggers are generated from the timeframe, so a five-minute strategy polls on minutes divisible by five, and a one-minute strategy polls every minute.
+
+```python title="data/timeframe.py"
+def crons(self):
+    base_cron = partial(
+        CronTrigger,
+        day_of_week="0-4",
+        second="0",
+        timezone=ZoneInfo("Asia/Ho_Chi_Minh"),
+    )
+    return [
+        base_cron(hour=self.cron_hour("9-10"), minute=self.cron_minute("*")),
+        base_cron(hour=self.cron_hour("11"), minute=self.cron_minute("0-30")),
+        base_cron(hour=self.cron_hour("13"), minute=self.cron_minute("*")),
+        base_cron(hour=self.cron_hour("14"), minute=self.cron_minute("0-30")),
+    ]
+```
+
+Four triggers cover the two sessions, with the session boundaries expressed once. The time zone is explicit, because the server runs in UTC.
+
+## Implementation
+
+### Candles from one-minute data
+
+The broker serves one-minute candles only. The data provider fetches the last seven days, builds a timestamp from separate date and time fields, drops duplicate rows, and resamples to the strategy's timeframe.
+
+```python title="data/provider.py"
+return (
+    df[["symbol", "timestamp", "open", "high", "low", "close", "volume"]]
+    .resample(self.timeframe.interval)
+    .agg(self.ohlc_agg)
+    .dropna()
+)
+```
+
+Seven days is more than the indicators need. The extra history absorbs holidays and weekends, so the first candle of a Monday still has a full window of indicator input.
+
+### Authentication and paging
+
+The API issues a short-lived JWT in exchange for a consumer ID and secret. A custom `httpx.Auth` class decodes the token's expiry without verifying the signature, and requests a new token only when the current one has expired. A response hook raises on any non-success status, including errors the API returns inside a `200` body.
+
+```python title="data/broker.py"
+def _validate_token(self):
+    if not self.token:
+        return False
+
+    exp = jwt.decode(self.token, options={"verify_signature": False})["exp"]
+    return exp >= datetime.now().timestamp()
+```
+
+The history endpoint pages at 1,000 rows. The client loops until a page comes back short, and sleeps one second between pages to stay under the rate limit.
+
+### The trailing-stop strategy
+
+The first strategy is a volatility trailing stop. It is easier to explain in four steps:
+
+1. Compute the average true range (ATR) over ten candles, and multiply it by a sensitivity factor. That is the distance the stop sits from price.
+2. Smooth the price with a short linear regression, so one noisy tick does not move the stop.
+3. Ratchet the stop: in an uptrend it only moves up, in a downtrend it only moves down, and when the smoothed price crosses it, it flips to the other side.
+4. Enter long when a short moving average crosses above the stop while price is above it. Enter short on the mirror condition.
+
+```python title="strategy/registry/atr_trailing_stop.py"
+def populate_signals(self, df):
+    long_cond1 = df["SRC"] > df["ATR_TRAILING_STOP"]
+    long_cond2 = ta.cross(df["MA"], df["ATR_TRAILING_STOP"], above=True) == 1
+    df.loc[long_cond1 & long_cond2, Long.value_col] = df["PRICE"]
+
+    short_cond1 = df["SRC"] < df["ATR_TRAILING_STOP"]
+    short_cond2 = ta.cross(df["MA"], df["ATR_TRAILING_STOP"], above=False) == 1
+    df.loc[short_cond1 & short_cond2, Short.value_col] = df["PRICE"]
+
+    return df
+```
+
+The ratchet is the only part that cannot be vectorized, because each stop depends on the previous one. It is a plain loop over the candles, which is fine at under a thousand rows.
+
+### Only closed candles
+
+The most important line in the bot picks the candle to analyze. The strategy never looks at the last row. It looks at the last row older than `now - timeframe`.
+
+```python title="strategy/_base.py"
+candle = df.loc[df.index < self.data_provider.timeframe.is_finished()].iloc[-1]
+```
+
+A signal on a forming candle can appear and disappear within the same five minutes. Waiting for the close costs a few seconds of delay and removes a whole class of false alerts. The bot also ignores a candle where both a long and a short fire, because the rules disagree and I would rather not guess.
+
+### The alert
+
+When there is a signal, the bot sends two messages: a text summary with the candle's open, high, low, and close, then the chart with a green or red marker as its caption. `mplfinance` draws 90 candles with volume, the trailing stop, the moving average, and an arrow on the entry candle. The chart is rendered into an in-memory buffer and never touches the disk.
+
+```python title="bot/polling.py"
+if signal:
+    await context.bot.send_message(chat_id=chat_id, text=analysis.to_html())
+    await context.bot.send_photo(
+        chat_id=chat_id,
+        photo=analysis.plot,
+        caption=signal.to_html(),
+        parse_mode=ParseMode.HTML,
+    )
+```
+
+The `/analyze` command reuses the same call and always replies, with or without a signal. It is how I check that the bot is alive and what the chart looks like right now.
+
+### Errors go to the chat
+
+Any exception in a handler or a scheduled job reaches one error handler. It formats the last line of the exception as a code block and attaches the full traceback as `error.log`.
+
+```python title="bot/error.py"
+await context.bot.send_document(
+    chat_id=chat_id,
+    document=error_file,
+    filename="error.log",
+    caption=doc.getvalue(),
+    parse_mode=ParseMode.HTML,
+)
+```
+
+`yattag` builds the HTML, so exception text containing angle brackets cannot break the message. The same error is written to the structured JSON log, for when I want to search it later.
+
+### Configuration and delivery
+
+Secrets and URLs live in a `pydantic-settings` class, read from the environment, with the broker's base URL as a default. Dependencies are locked with `uv`. The image is built in two stages: the first installs dependencies, and the second copies the virtual environment and the source into a slim base image. A short `docker-compose.yml` runs it, tagged with the commit hash.
+
+```yaml title="docker-compose.yml"
+services:
+  app:
+    image: example/trading-signal-bot:${COMMIT_HASH}
+    build: .
+    env_file:
+      - .env
+```
+
+## Challenges and trade-offs
+
+### Candles that change after you read them
+
+The broker's most recent minute can be incomplete, and the same minute can appear twice across pages. Deduplication handles the second problem, and "closed candles only" handles the first. Before I added both, the bot sent three alerts for one entry.
+
+### Rate limits versus freshness
+
+Each poll fetches seven days of one-minute data, which is several pages. Polling every minute with a five-minute strategy would waste calls, so the scheduler aligns polls to the timeframe. The cost is that a signal can arrive up to a few seconds after the candle closes, which is acceptable for a five-minute strategy.
+
+### Fetch everything versus keep state
+
+I could have cached candles and fetched only the newest minute. I chose not to. A stateless poll cannot drift out of sync with the broker, survives a restart with no recovery step, and takes under ten seconds. The extra calls are cheap at this volume, and the code is simpler.
+
+### Pandas loop for the stop
+
+The trailing stop is a row-by-row loop. I considered a vectorized version with `numba`. At a few hundred candles the loop takes milliseconds, and the readable loop matches the original indicator description, so I left it.
+
+### No order execution
+
+The bot never places orders. Execution would turn a missed edge case from "a wrong alert" into "a wrong trade". Keeping a human in the loop is the main safety feature of the whole design.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "< 10 s", label: "Candle close to alert" },
+    { value: "~5 / day", label: "Alerts on an average trading day" },
+    { value: "3 → 1", label: "Alerts per entry after the closed-candle fix" },
+    { value: "~40 min", label: "To add a new strategy" },
+  ]}
+/>
+
+- I no longer watch the chart. The phone buzzes, I look at one image, and I decide.
+- The alert volume is low enough that I read every one.
+- The test suite runs every strategy through three checks: indicators compute, signals compute, and a full analysis renders a chart. A new strategy gets all three by being added to a list.
+- Errors reach me within seconds, usually before I notice a missing alert.
+
+## Lessons learned
+
+- **Decide the unit of work first.** Everything simplified once the unit became "the last closed candle". Scheduling, deduplication, and alert wording all follow from it.
+- **A bot that cannot fail loudly is a bad bot.** The error handler was twenty lines and removed my biggest worry.
+- **Keep strategy code pure.** Because a strategy only maps a table to a table, I can test it with a saved file and no network.
+- **Next time I would save every signal.** I have no record of what the bot sent beyond chat history. A small table of signals with entry, and later outcome, would let me measure the strategy instead of trusting my memory.
+- **Next time I would add a replay mode.** Feeding stored candles through `analyze()` one at a time would turn the bot into a backtester almost for free.

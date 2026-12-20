@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#0d0d0d"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="675" fill="#f5f5f5"/>
+  <!-- chart surface -->
+  <rect x="80" y="90" width="700" height="495" rx="16" fill="#ffffff" stroke="#ebebeb" stroke-width="4"/>
+  <!-- volume bars -->
+  <g fill="#ebebeb">
+    <rect x="130" y="530" width="36" height="30"/><rect x="190" y="520" width="36" height="40"/>
+    <rect x="250" y="535" width="36" height="25"/><rect x="310" y="515" width="36" height="45"/>
+    <rect x="370" y="525" width="36" height="35"/><rect x="430" y="505" width="36" height="55"/>
+    <rect x="490" y="520" width="36" height="40"/><rect x="550" y="510" width="36" height="50"/>
+    <rect x="610" y="500" width="36" height="60"/><rect x="670" y="515" width="36" height="45"/>
+  </g>
+  <!-- trailing stop -->
+  <path d="M110 380H250L330 330H470L550 260L620 230H720" fill="none" stroke="#666666" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 12"/>
+  <!-- candles -->
+  <g stroke="#0d0d0d" stroke-width="4" stroke-linecap="round">
+    <path d="M148 290V400"/><path d="M208 310V410"/><path d="M268 330V420"/><path d="M328 270V380"/>
+    <path d="M388 250V360"/><path d="M448 280V370"/><path d="M508 220V330"/><path d="M568 190V300"/>
+    <path d="M628 160V270"/><path d="M688 140V240"/>
+  </g>
+  <g stroke="#0d0d0d" stroke-width="4">
+    <rect x="134" y="320" width="28" height="60" fill="#ffffff"/>
+    <rect x="194" y="340" width="28" height="50" fill="#0d0d0d"/>
+    <rect x="254" y="355" width="28" height="45" fill="#0d0d0d"/>
+    <rect x="314" y="290" width="28" height="70" fill="#ffffff"/>
+    <rect x="374" y="275" width="28" height="60" fill="#ffffff"/>
+    <rect x="434" y="300" width="28" height="50" fill="#0d0d0d"/>
+    <rect x="494" y="245" width="28" height="65" fill="#ffffff"/>
+    <rect x="554" y="215" width="28" height="65" fill="#ffffff"/>
+    <rect x="614" y="185" width="28" height="60" fill="#ffffff"/>
+    <rect x="674" y="165" width="28" height="55" fill="#ffffff"/>
+  </g>
+  <!-- signal arrow -->
+  <path d="M330 450V395" stroke="#0d0d0d" stroke-width="8" stroke-linecap="round" fill="none" marker-end="url(#head)"/>
+  <!-- send arrow to chat -->
+  <path d="M800 335H870" stroke="#0d0d0d" stroke-width="6" fill="none" marker-end="url(#head)"/>
+  <!-- chat bubble -->
+  <rect x="890" y="210" width="240" height="250" rx="16" fill="#ffffff" stroke="#0d0d0d" stroke-width="4"/>
+  <circle cx="930" cy="260" r="14" fill="#0d0d0d"/>
+  <g stroke="#0d0d0d" stroke-width="10" stroke-linecap="round"><path d="M965 260H1070"/></g>
+  <g stroke="#666666" stroke-width="6" stroke-linecap="round">
+    <path d="M920 315H1100"/><path d="M920 350H1060"/>
+  </g>
+  <rect x="920" y="385" width="180" height="50" rx="10" fill="#f5f5f5" stroke="#ebebeb" stroke-width="4"/>
+  <path d="M940 420L960 400L980 412L1000 392L1020 402" fill="none" stroke="#0d0d0d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

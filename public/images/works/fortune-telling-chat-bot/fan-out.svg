@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" font-family="system-ui, sans-serif" font-size="15">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#666666"/></marker>
+  </defs>
+  <rect width="960" height="360" fill="#ffffff"/>
+  <g stroke="#0d0d0d" stroke-width="1.5">
+    <rect x="20" y="145" width="150" height="70" rx="10" fill="#f5f5f5"/>
+    <rect x="215" y="145" width="150" height="70" rx="10" fill="#ebebeb"/>
+    <rect x="430" y="25" width="150" height="46" rx="10" fill="#f5f5f5"/>
+    <rect x="430" y="95" width="150" height="46" rx="10" fill="#f5f5f5"/>
+    <rect x="430" y="219" width="150" height="46" rx="10" fill="#f5f5f5"/>
+    <rect x="430" y="289" width="150" height="46" rx="10" fill="#f5f5f5"/>
+    <rect x="640" y="145" width="150" height="70" rx="10" fill="#ebebeb"/>
+    <rect x="830" y="145" width="110" height="70" rx="10" fill="#f5f5f5"/>
+  </g>
+  <g fill="#0d0d0d" text-anchor="middle">
+    <text x="95" y="175" font-weight="600">Question</text><text x="95" y="197" font-size="13">birth date, gender</text>
+    <text x="290" y="175" font-weight="600">Extract</text><text x="290" y="197" font-size="13">structured chart</text>
+    <text x="505" y="53" font-weight="600">Palace 1</text>
+    <text x="505" y="123" font-weight="600">Palace 2</text>
+    <text x="505" y="247" font-weight="600">Palace 11</text>
+    <text x="505" y="317" font-weight="600">Palace 12</text>
+    <text x="715" y="175" font-weight="600">Summarize</text><text x="715" y="197" font-size="13">3 views in parallel</text>
+    <text x="885" y="175" font-weight="600">Chat</text><text x="885" y="197" font-size="13">messages</text>
+  </g>
+  <g fill="#666666"><circle cx="505" cy="170" r="4"/><circle cx="505" cy="180" r="4"/><circle cx="505" cy="190" r="4"/></g>
+  <g stroke="#666666" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M170 180H210"/>
+    <path d="M365 180H395V48H425"/><path d="M365 180H405V118H425"/>
+    <path d="M365 180H405V242H425"/><path d="M365 180H395V312H425"/>
+    <path d="M580 48H610V170H635"/><path d="M580 118H620V175H635"/>
+    <path d="M580 242H620V185H635"/><path d="M580 312H610V190H635"/>
+    <path d="M790 180H825"/>
+  </g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16">
+  <rect width="960" height="300" fill="#ffffff" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#666666" />
+    </marker>
+  </defs>
+  <g fill="#ffffff" stroke="#000000" stroke-width="2">
+    <rect x="30" y="40" width="190" height="60" rx="8" />
+    <rect x="30" y="120" width="190" height="60" rx="8" />
+    <rect x="30" y="200" width="190" height="60" rx="8" />
+    <rect x="300" y="60" width="200" height="60" rx="8" />
+    <rect x="300" y="160" width="200" height="60" rx="8" />
+    <rect x="580" y="60" width="160" height="60" rx="8" />
+    <rect x="580" y="160" width="160" height="60" rx="8" />
+    <rect x="800" y="110" width="140" height="80" rx="8" />
+  </g>
+  <g fill="#000000" text-anchor="middle">
+    <text x="125" y="75">raw orders</text>
+    <text x="125" y="155">raw sessions</text>
+    <text x="125" y="235">raw ad spend</text>
+    <text x="400" y="86">fct orders</text>
+    <text x="400" y="108" font-size="13" fill="#666666">one row per order</text>
+    <text x="400" y="186">fct attributions</text>
+    <text x="400" y="208" font-size="13" fill="#666666">first and last touch</text>
+    <text x="660" y="86">dim customers</text>
+    <text x="660" y="108" font-size="13" fill="#666666">one row per person</text>
+    <text x="660" y="186">channel grouping</text>
+    <text x="660" y="208" font-size="13" fill="#666666">macro, one rule set</text>
+    <text x="870" y="146">marts</text>
+    <text x="870" y="168" font-size="13" fill="#666666">finance, LTV</text>
+  </g>
+  <g stroke="#666666" stroke-width="2" marker-end="url(#arrow)" fill="none">
+    <path d="M220 70H296" />
+    <path d="M220 150H260V190H296" />
+    <path d="M220 230H260V190" />
+    <path d="M500 90H576" />
+    <path d="M500 190H576" />
+    <path d="M740 90H770V135H796" />
+    <path d="M740 190H770V165H796" />
+  </g>
+</svg>

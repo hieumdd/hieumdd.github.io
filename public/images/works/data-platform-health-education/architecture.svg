@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16">
+  <rect width="960" height="420" fill="#ffffff" />
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#666666" />
+    </marker>
+  </defs>
+  <g fill="#666666" font-size="13" text-anchor="middle" letter-spacing="1">
+    <text x="110" y="30">SOURCES</text>
+    <text x="340" y="30">INGESTION</text>
+    <text x="580" y="30">WAREHOUSE</text>
+    <text x="840" y="30">CONSUMERS</text>
+  </g>
+  <g fill="#ffffff" stroke="#000000" stroke-width="2">
+    <rect x="30" y="50" width="160" height="50" rx="8" />
+    <rect x="30" y="115" width="160" height="50" rx="8" />
+    <rect x="30" y="180" width="160" height="50" rx="8" />
+    <rect x="30" y="245" width="160" height="50" rx="8" />
+    <rect x="30" y="310" width="160" height="50" rx="8" />
+    <rect x="250" y="70" width="180" height="70" rx="8" />
+    <rect x="250" y="175" width="180" height="70" rx="8" />
+    <rect x="250" y="280" width="180" height="70" rx="8" />
+    <rect x="490" y="70" width="180" height="280" rx="8" />
+    <rect x="750" y="70" width="180" height="60" rx="8" />
+    <rect x="750" y="155" width="180" height="60" rx="8" />
+    <rect x="750" y="240" width="180" height="60" rx="8" />
+    <rect x="750" y="325" width="180" height="60" rx="8" />
+  </g>
+  <g fill="#000000" text-anchor="middle">
+    <text x="110" y="80">Commerce platform</text>
+    <text x="110" y="145">Learning system</text>
+    <text x="110" y="210">Ad platforms</text>
+    <text x="110" y="275">Web analytics</text>
+    <text x="110" y="340">Email and SMS</text>
+    <text x="340" y="100">Cloud Run jobs</text>
+    <text x="340" y="122" font-size="13" fill="#666666">API sync, 3-day window</text>
+    <text x="340" y="205">Scrapers</text>
+    <text x="340" y="227" font-size="13" fill="#666666">no-API vendor data</text>
+    <text x="340" y="310">Managed connectors</text>
+    <text x="340" y="332" font-size="13" fill="#666666">ads, GA4, events</text>
+    <text x="580" y="100">BigQuery</text>
+    <text x="580" y="160" font-size="13" fill="#666666">raw</text>
+    <text x="580" y="200" font-size="13" fill="#666666">staging (dbt views)</text>
+    <text x="580" y="240" font-size="13" fill="#666666">dim and fct (tables)</text>
+    <text x="580" y="280" font-size="13" fill="#666666">marts (tables)</text>
+    <text x="580" y="325" font-size="13" fill="#666666">BQML forecasts</text>
+    <text x="840" y="106">Finance reports</text>
+    <text x="840" y="191">Marketing and PPC</text>
+    <text x="840" y="276">Learning outcomes</text>
+    <text x="840" y="361">Support chatbot</text>
+  </g>
+  <g stroke="#666666" stroke-width="2" marker-end="url(#arrow)" fill="none">
+    <path d="M190 75H220V105H246" />
+    <path d="M190 140H220V105" />
+    <path d="M190 205H246" />
+    <path d="M190 270H220V315H246" />
+    <path d="M190 335H220V315" />
+    <path d="M430 105H486" />
+    <path d="M430 210H486" />
+    <path d="M430 315H486" />
+    <path d="M670 100H746" />
+    <path d="M670 185H746" />
+    <path d="M670 270H746" />
+    <path d="M670 355H746" />
+  </g>
+</svg>

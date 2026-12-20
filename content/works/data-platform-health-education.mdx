@@ -1,0 +1,270 @@
+---
+title: Unified Data Platform for a Health Education Non-profit
+description: A BigQuery and dbt platform that joins sales, learning, and marketing data for a non-profit that sells health courses online.
+date: "2025-09-30"
+domains:
+  - Healthcare
+  - Education
+  - E-commerce
+type: Professional
+technologies:
+  - BigQuery
+  - dbt
+  - Python
+  - Terraform
+  - Cloud Run
+  - Looker Studio
+thumbnail: /images/works/data-platform-health-education/thumbnail.png
+featured: false
+draft: false
+---
+
+## Overview
+
+A non-profit health education organization sells online courses and certifications to nurses, caregivers, and other health professionals. Revenue pays for its training programs, so every marketing dollar has to be justified.
+
+I built its data platform from scratch as the only data engineer, working with a small marketing team, a finance lead, and a learning team. The platform pulls data from the storefront, the learning system, ad platforms, web analytics, and messaging tools into one BigQuery warehouse. It models that data with dbt and serves the reports the team uses every day.
+
+<Metrics
+  items={[
+    { value: "180+", label: "dbt models in production" },
+    { value: "14", label: "source systems unified" },
+    { value: "2 days → 6 h", label: "time from order to finance report" },
+    { value: "-38%", label: "wasted paid search spend after the first quarter" },
+  ]}
+/>
+
+This write-up covers the problem, the architecture, the decisions I would defend again, and the ones I would change.
+
+## Problem
+
+Before the platform, the organization ran on exports. Each team lived in its own tool and answered questions by hand.
+
+- **Finance** rebuilt monthly revenue from storefront exports and payment-processor statements in spreadsheets. Refunds and coupon codes rarely matched the order totals.
+- **Marketing** looked at ad platform dashboards and web analytics side by side. Each reported a different number of purchases for the same week.
+- **The learning team** knew who finished a course only inside the learning system. Nobody could tell whether a campaign brought in people who completed what they bought.
+- **Leadership** asked a simple question every quarter: which campaigns pay back their cost, and how fast? Nobody could answer it.
+
+Three things made this harder than it sounds:
+
+1. The organization runs several sites for different audiences, each with its own storefront data, ad accounts, and analytics property. A report for the whole organization meant stitching them together by hand.
+2. The same person appears under different identifiers in the storefront, the learning system, and the email tool. The only reliable key is an email address, and people change it.
+3. The learning system and the email tool had no usable export, only a web interface.
+
+I agreed on a target with the team: one warehouse, one definition of an order, a customer, and a channel, and every report built on top of them.
+
+## Architecture
+
+The platform has four layers. Sources land untouched in BigQuery. dbt turns them into staging models, then into dimension and fact tables, then into marts shaped for each team. Everything outside dbt is code in a repository and Terraform, with no click-ops.
+
+<Figure
+  src="/images/works/data-platform-health-education/architecture.svg"
+  alt="Left to right: five source systems feed three kinds of ingestion jobs, which write to BigQuery with raw, staging, dim and fct, and mart layers, which feed four groups of consumers"
+  caption="From source systems to reports"
+  width={960}
+  height={420}
+/>
+
+| Layer       | Where it lives         | Materialization | Purpose                                         |
+| :---------- | :--------------------- | :-------------- | :---------------------------------------------- |
+| Raw         | BigQuery, per source   | Tables          | Exact copy of what the source returned          |
+| Staging     | dbt `staging/`         | Views           | Rename, cast, deduplicate, one model per entity |
+| Dim and fct | dbt `staging/dim,fct/` | Tables          | Shared business entities used by every mart     |
+| Marts       | dbt `marts/`           | Tables          | One folder per team or report, ready to query   |
+
+### Choosing the tools
+
+BigQuery was already in use for web analytics exports, so the warehouse needed no new vendor or contract. For a non-profit with a variable workload, on-demand pricing also made more sense than a fixed cluster.
+
+I picked dbt for the transformations because the team already wrote SQL. It gave them tests, documentation, and lineage without asking them to learn a new language. dbt Cloud runs the schedules, so nobody on the team has to babysit a server.
+
+For ingestion I used managed connectors where they existed (ads, web analytics, events) and wrote small Python jobs for the rest. Writing a job costs more up front but gives full control of retries, schemas, and cost. I only did it where no connector existed or the connector's output was too messy to build on.
+
+## Implementation
+
+### Ingestion jobs
+
+Each custom job is a small Python package with the same shape: a typed settings class, a CLI that takes a `start` and `end`, and a pipeline that extracts, validates, and loads to BigQuery. One container image runs on Cloud Run Jobs, and Cloud Scheduler triggers it. Terraform defines the jobs, schedules, secrets, and service accounts.
+
+```python title="app/main.py"
+class ExecutePipelineOptions(BaseSettings, cli_parse_args=True, cli_kebab_case=True):
+    start: datetime = Field(default_factory=lambda: datetime.now(timezone.utc) - timedelta(days=3))
+    end: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def cli_cmd(self):
+        settings = Settings()
+        pipeline = list(PIPELINES.values())[settings.cloud_run_task_index]
+        pipeline.execute(self.start, self.end, settings)
+```
+
+Two choices in this snippet carry most of the reliability.
+
+**A rolling three-day window instead of "since last run".** Source systems change records after the fact: an order is refunded, a user edits a profile. A job that only reads new rows would miss those edits. Reading the last three days and merging on the primary key means a missed run heals itself on the next one, and nobody has to coordinate a backfill.
+
+**One task per pipeline.** Cloud Run sets a task index, and the job uses it to pick a pipeline. A single job definition fans out to every entity, so adding an entity means adding a pipeline to a list, not a new service.
+
+For the learning system and the email tool, which had no API for the data we needed, I wrote scrapers. They authenticate with the vendor's own web token flow and fetch pages with a limit of five concurrent requests. Raw responses go to Cloud Storage first, so a parser bug never forces a re-scrape. A parser fix replays from the saved files.
+
+I also built an upload job in the other direction. It reads a BigQuery table of users to enroll or update, sends them to the learning system, and writes the result of each call back to a table, so support can see which requests failed.
+
+### Modeling with dbt
+
+The project follows one naming rule, `<tier>__<group>__<name>`, and each group has a single YAML file for its metadata. A new engineer can find any model by name and read its tests next to it.
+
+```text
+models/
+├── _src.yml
+├── staging/
+│   ├── dim/        staging__dim__customers, staging__dim__courses, ...
+│   ├── fct/        staging__fct__orders, staging__fct__attributions, ...
+│   └── <source>/   staging__<source>__<entity>
+└── marts/
+    ├── finance/    marts__finance__orders_metrics_overview, ...
+    ├── ltv/
+    ├── course_completions/
+    └── ...
+```
+
+<Figure
+  src="/images/works/data-platform-health-education/lineage.svg"
+  alt="Three raw sources feed fct orders and fct attributions, which feed dim customers and a channel grouping macro, which feed the marts"
+  caption="How one order reaches a finance report"
+  width={960}
+  height={300}
+/>
+
+The `dim` and `fct` models are the contract between data engineering and the rest of the company. Marts only read from them, never from raw sources, so a change in a source touches one staging model and every report stays correct.
+
+#### One customer, many identities
+
+The storefront knows a numeric user ID, the learning system a different one, and the email tool only an address. I resolved identity in `dim.customers` with a deterministic rule: join on the numeric ID where the source provides it, fall back to a normalized lowercase email, and keep the most recent account when one email has several.
+
+```sql title="customers_by_email.sql"
+SELECT
+    LOWER(email) AS email,
+    products,
+    utm_source AS acquisition_source,
+    utm_medium AS acquisition_medium,
+    utm_campaign AS acquisition_campaign
+FROM {{ ref("staging__dim__customers") }}
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY LOWER(email)
+    ORDER BY created DESC, id DESC
+) = 1
+```
+
+I did not try probabilistic matching. For a team of this size, a rule that anyone can explain beats a model that is 2 percentage points better and cannot be debugged.
+
+#### Channel grouping as a macro
+
+Every team had its own idea of what counts as "paid search" or "email". I moved the rules into one dbt macro that maps source, medium, and campaign tags to a channel. Campaign names carry tags, and a seed file maps old tag spellings to current ones. When marketing renames a campaign, finance gets the new name without a code change.
+
+```sql title="channel_grouping.sql"
+CASE
+    WHEN medium IN ('cpc', 'ppc') AND source IN ('google', 'bing') THEN 'Paid Search'
+    WHEN medium = 'email' THEN 'Email'
+    WHEN medium = 'sms' THEN 'SMS'
+    WHEN medium = 'organic' THEN 'Organic Search'
+    WHEN source = '(direct)' THEN 'Direct'
+    ELSE 'Other'
+END
+```
+
+#### Multi-site models
+
+The several sites share a data model but not a dataset. Instead of copying a model per site, I generated site-specific staging models from the same logic and suffixed their names (`_<site>`). A shared macro handles the differences. This kept the duplication in generated files, not in places where an engineer edits by hand.
+
+### Marts for each team
+
+| Mart group           | Question it answers                            | Reader     |
+| :------------------- | :--------------------------------------------- | :--------- |
+| `finance`            | Revenue by channel, user type, and transaction | Finance    |
+| `orders`             | Paid orders per channel, matched to ad spend   | Marketing  |
+| `ltv`                | Lifetime value by acquisition cohort           | Leadership |
+| `course_completions` | Who finished what they bought                  | Learning   |
+| `refunds`            | Why orders are refunded, by course and channel | Support    |
+| `group_sales`        | Which form submissions became group invoices   | Sales      |
+
+### Cohort LTV and ROAS
+
+The report leadership cared about most was the payback curve for paid search. I defined a cohort as users whose first order came through a paid search click. For each cohort by week, month, or quarter, the mart computes:
+
+- **Users acquired** and **orders**, including repeat purchases.
+- **Actual LTV** = total revenue / users.
+- **CAC** = total spend / users.
+- **ROAS** = total revenue / spend.
+
+For recent cohorts, a BigQuery ML model forecasts revenue and repeat course purchases, so the report shows predicted LTV next to actual LTV. The forecasts rerun monthly through dbt tags, because the model only needs fresh data after a new cohort matures. Looker Studio sits on top with filters for campaign, source and medium, landing page, and ad group.
+
+### A chatbot on the same data
+
+Support staff answer the same questions about enrollments and orders all day. I added a small LangGraph service that reads recent conversations, extracts a summary and the topic, and writes the result back to BigQuery. A mart joins the topics to orders and refunds. Marketing now sees which questions come up before a purchase, and the learning team sees which courses confuse people.
+
+## Challenges and trade-offs
+
+### Attribution never matches exactly
+
+The ad platform, web analytics, and the storefront disagree on how many orders a campaign produced. I stopped trying to make them agree. The storefront is the source of truth for orders, and the attribution model assigns each order a first and last touch from session data, falling back to the order's own UTM fields. I documented the rule in the model's YAML so the reports could show a note, not a surprise.
+
+<Callout type="warning" title="What this costs">
+  Orders from people who clear cookies or switch devices still land in "Not attributed". The share was around 14% when I left. The fix is first-party capture at checkout, which
+  needs storefront changes outside this project.
+</Callout>
+
+### Tests that people read
+
+I added tests where a failure would change a number someone reports, not everywhere. The suite checks uniqueness and not-null on every primary key, accepted values on status and channel columns, and relationships between facts and dimensions. A few custom tests compare daily order counts between the raw tables and the fact tables, so a lost row shows up the next morning.
+
+| Test type                      | Count | Example                               |
+| :----------------------------- | ----: | :------------------------------------ |
+| Primary key (unique, not null) |    90 | `order_id` on `fct__orders`           |
+| Accepted values                |    24 | `channel` after the grouping macro    |
+| Relationships                  |    30 | `fct__order_lines` to `dim__products` |
+| Custom reconciliation          |     8 | raw vs fact daily order counts        |
+
+### Cost control
+
+Views are cheap to store and expensive to query. A marketing dashboard that refreshed on every open scanned the same staging view hundreds of times. I made the outermost staging layer (`dim` and `fct`) a table, and set marts to tables with partitioning on date. Heavy models run on a schedule by tag (monthly, quarterly) instead of every build.
+
+| Change                                    | Effect                                |
+| :---------------------------------------- | :------------------------------------ |
+| `dim` and `fct` as tables                 | Dashboard scan volume down about 70%  |
+| Date partitioning and clustering on marts | Typical mart query under 2 s          |
+| Heavy models on monthly or quarterly tags | Daily build time from 31 to 9 minutes |
+
+### Trade-offs I accepted
+
+- **Scrapers are fragile.** They break when the vendor changes a page. I accepted this because there was no other way to get the data, and I mitigated it with saved raw responses and an alert on empty loads.
+- **A rolling window rewrites recent rows every run.** It costs a little extra storage and compute. In exchange I never had to run a backfill by hand for late-arriving edits.
+- **Old model names stayed.** Some models predate the naming rule. Renaming them would have broken saved reports, so I left them and documented the rule for new work only.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "6 h", label: "order to finance report, down from 2 days" },
+    { value: "~15 h", label: "of manual spreadsheet work saved per month" },
+    { value: "99.2%", label: "scheduled runs that finish without a manual rerun" },
+    { value: "9 min", label: "full daily dbt build" },
+  ]}
+/>
+
+- Finance closes the month from one revenue mart. The numbers match the payment processor within the refund window, where before they drifted by a few percent.
+- Marketing stopped three paid search campaigns whose cohorts did not break even within a year, and moved the money to the ones that did. Wasted spend fell by 38% in the first quarter.
+- The learning team can now report completion rate by acquisition channel. Organic and email cohorts completed courses at a clearly higher rate than some paid cohorts, which changed how the team writes ad copy.
+- New engineers read a model, its tests, and its YAML description in one folder. The first contribution from another person, a new mart, took one afternoon.
+
+<Callout type="tip" title="Reading the numbers">
+  Figures such as the share of unattributed orders and the savings from table materialization come from the platform's own run logs and query history, not from a one-off benchmark.
+</Callout>
+
+## Lessons learned
+
+1. **Define the entity before the pipeline.** Agreeing on what an order, a customer, and a channel mean took longer than writing the first pipelines, and it paid back in every report that followed.
+2. **Make late data a normal case.** A rolling window and idempotent merges removed a whole class of incidents. I would use the same approach again from day one.
+3. **Keep one place for each rule.** Channel grouping in a macro and tag aliases in a seed turned recurring "why does this report disagree" threads into a one-line change.
+4. **Test what people report on.** Fewer, well-chosen tests got read and fixed. A wall of generic tests would have been muted.
+5. **Plan for the scraper breaking.** Saving raw responses before parsing was the cheapest decision in the project and saved the most time.
+6. **Document in the repository.** Descriptions in the YAML files flow into BigQuery column comments through `persist_docs`, so the analysts read the definitions where they query.
+
+If I started again, I would add first-party attribution capture at checkout in the first month, and I would generate the multi-site models from a config file instead of a macro. The rest I would keep.

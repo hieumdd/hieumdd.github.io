@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="system-ui, sans-serif" font-size="14">
+<rect width="960" height="400" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<text x="240" y="30" text-anchor="middle" font-weight="600" font-size="16" fill="#0f172a">Before: detailed network</text>
+<text x="720" y="30" text-anchor="middle" font-weight="600" font-size="16" fill="#0f172a">After: business network</text>
+<g stroke="#334155" stroke-width="1.5">
+<circle cx="50" cy="120" r="22" fill="#e2e8f0"/><circle cx="130" cy="120" r="22" fill="#e2e8f0"/><circle cx="210" cy="120" r="22" fill="#fca5a5"/><circle cx="290" cy="120" r="22" fill="#e2e8f0"/><circle cx="370" cy="120" r="22" fill="#e2e8f0"/><circle cx="450" cy="120" r="22" fill="#bbf7d0"/>
+<circle cx="50" cy="260" r="22" fill="#e2e8f0"/><circle cx="130" cy="260" r="22" fill="#e2e8f0"/><circle cx="210" cy="260" r="22" fill="#e2e8f0"/><circle cx="290" cy="260" r="22" fill="#fca5a5"/><circle cx="370" cy="260" r="22" fill="#e2e8f0"/><circle cx="450" cy="260" r="22" fill="#bbf7d0"/>
+<circle cx="610" cy="190" r="22" fill="#e2e8f0"/><circle cx="730" cy="120" r="22" fill="#fca5a5"/><circle cx="730" cy="260" r="22" fill="#fca5a5"/><circle cx="850" cy="190" r="22" fill="#bbf7d0"/>
+</g>
+<g stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#a)">
+<path d="M72 120H106"/><path d="M152 120H186"/><path d="M232 120H266"/><path d="M312 120H346"/><path d="M392 120H426"/>
+<path d="M72 260H106"/><path d="M152 260H186"/><path d="M232 260H266"/><path d="M312 260H346"/><path d="M392 260H426"/>
+<path d="M630 175L710 130"/><path d="M630 205L710 250"/><path d="M752 130L830 180"/><path d="M752 250L830 200"/>
+</g>
+<path d="M500 190H560" stroke="#0f172a" stroke-width="3" marker-end="url(#a)"/>
+<g font-size="12" fill="#475569" text-anchor="middle">
+<text x="240" y="170">Non-critical steps merge into routings</text>
+<text x="240" y="310">Lead times add, yields combine</text>
+<text x="720" y="340">Critical buffers and resources (red) survive</text>
+</g>
+<g font-size="12" fill="#0f172a"><circle cx="300" cy="372" r="7" fill="#fca5a5" stroke="#334155"/><text x="314" y="376">critical</text><circle cx="400" cy="372" r="7" fill="#e2e8f0" stroke="#334155"/><text x="414" y="376">non-critical</text><circle cx="520" cy="372" r="7" fill="#bbf7d0" stroke="#334155"/><text x="534" y="376">end product</text></g>
+</svg>

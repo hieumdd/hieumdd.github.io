@@ -1,0 +1,623 @@
+---
+title: Unified Data Platform for an Online Retailer
+description: A Google Cloud data platform that pulls 16 sources, from an on-premises ERP to a marketplace API, into BigQuery, models them with dbt, and refreshes each dashboard on its own schedule.
+date: "2026-12-16"
+domains:
+  - Retail
+  - E-commerce
+type: Professional
+technologies:
+  - Python
+  - BigQuery
+  - dbt
+  - Airflow
+  - Kubernetes
+thumbnail: /images/works/online-retailer-data-platform/thumbnail.png
+featured: true
+draft: false
+---
+
+An Online Retailer of kitchen and home goods sells through its own web store, a video-commerce marketplace, social channels, a network of distributors, and shelf space in national retail chains. It also runs its own production line and a warehouse that ships thousands of parcels a day. Every one of those activities lives in a different system, and for years the only way to see them together was a set of spreadsheets that analysts rebuilt by hand each morning.
+
+Over three years I designed and built the platform that replaced those spreadsheets: ingestion for 16 source systems, a BigQuery warehouse modeled with dbt, Airflow on Kubernetes to run it all, and the Terraform that provisions every piece. This case study walks through what the business needed, how the platform is put together, the decisions behind it, the problems that took the longest to solve, and what I would do differently.
+
+<Metrics
+  items={[
+    { value: "16", label: "Source systems integrated" },
+    { value: "528", label: "dbt models in production" },
+    { value: "26 h → 3 h", label: "Worst-case age of web store data" },
+    { value: "~$420", label: "Monthly cloud bill for the whole platform" },
+  ]}
+/>
+
+## Overview
+
+The platform runs on Google Cloud in a single production project. At a glance:
+
+- **Sources**: an on-premises ERP on SQL Server, a custom warehouse management system on MySQL, a web store and point-of-sale platform, a marketplace, Meta ads and pages, a field sales app used by the distributor sales force, a cloud call center, an SMS and chat-notification gateway, a customer data platform, a CRM, GA4, Google Ads, an AI camera system that counts store visitors, an employee activity tracker, an in-store promoter reporting app, and about a hundred Google Sheets that hold targets and mappings.
+- **Ingestion**: one Python template, copied into a repository per source, that extracts a time window and lands it unchanged in BigQuery. Two webhook receivers and one OAuth service run on Cloud Run.
+- **Warehouse**: BigQuery in `asia-southeast1`, organized as raw landing datasets, a clean layer per source, and a mart dataset per business domain.
+- **Transformation**: one dbt project with 528 models, 9 exposures (one per dashboard), and a handful of macros that encode the patterns every source shares.
+- **Orchestration**: Airflow 3 on GKE Autopilot. Each ingestion run ends by triggering dbt for its own source, and each dashboard has a refresh DAG built from its dbt exposure.
+- **Consumption**: Power BI for nine dashboards used by finance, sales, marketing, logistics, and production, plus a few Excel cubes that finance pulls into its month-end pack.
+- **Infrastructure**: Terraform for every dataset, bucket, secret, service account, and the cluster itself; GitHub Actions for images, DAG deployment, and dbt docs.
+
+I was the only engineer for most of the project, working with an in-house BI analyst who owned the Power BI reports and with the finance and operations leads who defined the numbers. The work happened in three phases, each one a response to what the previous phase made obvious.
+
+<Figure
+  src="/images/works/online-retailer-data-platform/timeline.svg"
+  alt="A timeline from January 2024 to December 2026 split into three phases: Foundation, Standardize, and Orchestrate, each listing what was built"
+  caption="The platform grew in three phases, from four ad-hoc integrations to sixteen orchestrated sources."
+  width={1200}
+  height={340}
+/>
+
+## Problem
+
+### Every team had its own version of the truth
+
+Before the platform, each department pulled numbers from the system it used every day:
+
+- **Finance** closed the month from ERP exports. A full close needed the general ledger, sales invoices, purchase receipts, and inventory movements, exported one screen at a time and joined in Excel. The close took five working days, and two of them were spent reconciling revenue between the ERP and the sales channels.
+- **E-commerce** reported revenue from the web store's admin pages and the marketplace's seller center, each with its own definition of a completed order, its own treatment of returns, and its own time zone.
+- **Marketing** copied ad spend from the Meta and Google Ads interfaces into a sheet every morning. Return on ad spend was calculated against web store revenue, which ignored the marketplace orders that the same ads drove.
+- **Trade sales** received weekly sell-out files from retail chains and distributors in a dozen layouts, and kept targets in sheets owned by each regional manager.
+- **Logistics** had no reporting at all. The warehouse system could show the status of a single order but not how long orders waited at each step.
+
+The same question, "how much did we sell yesterday?", produced four different answers depending on who was asked.
+
+### What the business asked for
+
+The requirements I wrote down in the first month, and which shaped every later decision, were:
+
+1. **One definition per metric.** Revenue, gross margin, and order counts had to come from a single model that every dashboard reused, with the definitions agreed by finance.
+2. **Freshness that matched the decision.** The e-commerce team reviewed orders and ad spend several times a day; finance needed the ledger once a day and complete by morning; inventory planning was fine with a daily snapshot. A single nightly batch would have been too slow for some and wasteful for others.
+3. **History that survived system changes.** The retailer was migrating its web store to a new platform version and moving off an older CRM. Reports had to keep working, with history intact, across both migrations.
+4. **No new servers to babysit.** There was no operations team. Anything that needed patching, disk resizing, or a person on call would eventually break without anyone noticing.
+5. **A budget in the hundreds of dollars a month,** not thousands. The data volume is modest (a few hundred gigabytes, growing by roughly 3 million rows a day), and the platform had to cost accordingly.
+
+### Constraints
+
+- The ERP runs on a server in the head office. It is reachable only through a WireGuard VPN, the vendor allows exactly one VPN peer for integrations, and it exposes data only through a vendor-supplied stored procedure, never direct table reads.
+- Several Southeast Asian SaaS vendors had sparse or inconsistent APIs: non-standard status codes inside HTTP 200 responses, parameter names in the local language, page sizes that changed between endpoints, and no webhooks.
+- The marketplace requires per-seller OAuth with tokens that expire every few days, and every request must be signed with HMAC-SHA256.
+- All business reporting happens in local time (UTC+7), while most APIs return UTC and the ERP returns local time without an offset.
+
+## Architecture
+
+<Figure
+  src="/images/works/online-retailer-data-platform/architecture.svg"
+  alt="Architecture diagram: ten source groups feed batch pipelines, webhooks, and an OAuth service; these land files in Cloud Storage and raw tables in BigQuery; dbt builds clean source models, domain marts, and sheet tables; Power BI and Excel cubes read the marts. Airflow on GKE Autopilot runs everything, and Terraform, Secret Manager, Artifact Registry, Workload Identity, IAP, and GitHub Actions sit underneath."
+  caption="Sources land raw in BigQuery, dbt turns them into marts, and Airflow on GKE runs every step."
+  width={1280}
+  height={700}
+/>
+
+The design follows an ELT shape with one firm rule: **pipelines never transform, and dbt never extracts.** A pipeline's only job is to copy a time window of source data into an append-only BigQuery table, adding a load timestamp. Everything else, from parsing JSON to deduplication to business logic, happens in SQL where it is versioned, reviewable, and re-runnable without touching the source again.
+
+### Why BigQuery
+
+The retailer already used Google Workspace and had a small Google Cloud project for its web store. BigQuery fit the requirements well:
+
+- **No servers.** Storage and compute are managed, which covered requirement 4 for the warehouse itself.
+- **Cost that scales with use.** At a few hundred gigabytes, storage is a few dollars a month. On-demand query pricing, combined with partitioning and incremental models, kept compute in the tens of dollars.
+- **Native JSON and Sheets.** Raw API payloads land as `JSON` columns and are parsed in SQL. Google Sheets can be read as external tables, so business-owned targets live in the warehouse without another pipeline.
+- **Power BI support.** The BI analyst already knew Power BI, and its BigQuery connector was good enough once the heavy logic moved out of Power Query.
+
+### Layers
+
+The warehouse has three layers, each in its own set of datasets:
+
+| Layer | Datasets       | Written by | Contents                                                           | Materialization              |
+| :---- | :------------- | :--------- | :----------------------------------------------------------------- | :--------------------------- |
+| Raw   | `STG_<source>` | Pipelines  | Every version of every record, as received, plus `_sys_created_at` | Append-only tables           |
+| Clean | `SRC_<source>` | dbt        | One row per entity, typed columns, local-time timestamps           | Incremental, day-partitioned |
+| Marts | `<domain>`     | dbt        | Dimensions and facts for sales, finance, inventory, marketing, …   | Tables                       |
+
+Keeping raw data append-only was the single most valuable decision in the project. When a model had a bug, the fix was a code change and a full refresh, never a re-extraction from a slow or rate-limited source. When the web store migrated platforms, both versions' raw data stayed in the warehouse and the clean layer unioned them.
+
+### Orchestration
+
+Orchestration went through two designs.
+
+In phase 2, each source ran as a Cloud Run job triggered by Cloud Scheduler, with Cloud Workflows chaining jobs that depended on each other. It was cheap and needed no cluster, but it had no shared view of what had run, no dependency between ingestion and dbt, and every retry policy was written in YAML by hand.
+
+In phase 3, I moved everything to **Airflow 3 on GKE Autopilot**, deployed with the official Helm chart wrapped in a small umbrella chart:
+
+- **KubernetesExecutor**, so every task is its own pod and nothing idles between runs.
+- **Scheduler and triggerer with two replicas each.** Every operator I use is deferrable, so a pod that runs for an hour holds a triggerer coroutine, not a worker slot.
+- **Workload Identity** for Google Cloud access, so no service account keys exist anywhere in the cluster.
+- **External Secrets Operator** to sync each source's credentials from Secret Manager into a Kubernetes secret owned by that source's DAG.
+- **IAP** in front of the web UI, with a Google-managed certificate.
+- **DAGs read from a Cloud Storage bucket** mounted with the GCS FUSE CSI driver. Each ingestion repository owns its DAG file and publishes it with a shared GitHub Actions workflow.
+
+The last point is worth explaining. A single DAG repository would have meant every change to a source's pipeline also needed a change in another repository. Instead, each source repository holds both its pipeline code and its DAG, and a reusable workflow syncs `airflow/` into a prefix in the DAG bucket. Changing a source is one pull request.
+
+### Infrastructure as code
+
+Terraform manages the project, organized one file per source and service (`<source>.bigquery.tf`, `<source>.secret-manager.tf`, `<source>.cloud-storage.tf`). Adding a source means copying three small files. Today it manages 31 BigQuery datasets, 41 secrets, 11 buckets, the GKE cluster, Artifact Registry, the Pub/Sub topics and BigQuery subscriptions for webhooks, and every service account with its IAM bindings.
+
+## Implementation
+
+### One pipeline template for every source
+
+By the end of phase 1 there were four integrations written in two languages with four different structures. Before adding a fifth, I wrote a template and rebuilt everything on it. Every Python source repository now has the same shape:
+
+```
+app/
+  main.py              # CLI entrypoint
+  pipeline/
+    __init__.py        # Pipeline registry and the run loop
+    sources/           # One .sql, .yaml, or dataclass per table or endpoint
+  config.py            # Settings read from the environment
+ddls/                  # CREATE TABLE statements for the raw tables
+airflow/               # The source's DAG
+tests/
+Dockerfile
+```
+
+The command line is identical everywhere, which is what lets one Airflow helper run any source:
+
+```bash
+python -m app.main --pipeline Order --start 2026-12-01T00:00:00+07:00 --end 2026-12-01T02:00:00+07:00
+```
+
+The core is a registry of pipelines. A pipeline knows how to fetch records for a time window and where to land them; the run loop handles batching, file staging, the BigQuery load job, and logging:
+
+```python title="app/pipeline/__init__.py"
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+
+import pendulum
+
+Fetch = Callable[[pendulum.DateTime, pendulum.DateTime], Iterator[list[dict]]]
+
+registry: dict[str, "Pipeline"] = {}
+
+
+@dataclass(frozen=True)
+class Pipeline:
+    name: str
+    table: str
+    fetch: Fetch
+    domain: str = field(default="example")
+
+    def __post_init__(self):
+        registry[self.name] = self
+
+
+def run(name: str, start: pendulum.DateTime, end: pendulum.DateTime) -> int:
+    pipeline = registry[name]
+    created_at = pendulum.now("UTC").to_iso8601_string()
+    uri = f"gs://example-bucket/{pipeline.domain}/{pipeline.name}/{created_at}.ndjson"
+
+    rows = 0
+    with open_gcs_writer(uri) as writer:
+        for batch in pipeline.fetch(start, end):
+            writer.write_rows({**record, "_sys_created_at": created_at} for record in batch)
+            rows += len(batch)
+
+    if rows:
+        load_ndjson(uri, table=pipeline.table, labels={"domain": pipeline.domain})
+    return rows
+```
+
+The loader always appends, never creates tables (`CREATE_NEVER`, since raw tables are created from `ddls/` by a migration step), and allows new nullable fields. Two rules came from early incidents:
+
+- **Stage through Cloud Storage, then use one load job.** Streaming inserts cost money and leave rows in a buffer that dbt cannot always see. A load job is free, atomic, and the file stays in the bucket for a week as a replay source.
+- **Store the payload, not a schema.** For API sources the raw table has five columns: `id`, `parent_id`, `request` (the parameters used), `data` (the whole record as `JSON`), and `_sys_created_at`. Vendors add fields without notice; storing the payload means a new field is available to dbt the day it appears, and nothing breaks on the way in.
+
+Database sources (the ERP, the warehouse system, and two small internal apps) work the same way but write Parquet with `pyarrow`, because typed columns from a database are worth keeping and Parquet is roughly a fifth the size of the equivalent NDJSON.
+
+### Extractors for awkward APIs
+
+The template's run loop is shared; extraction is not. Over 16 sources, I ended up with a small set of extractor strategies that cover every API I met:
+
+- **Cursor by id.** Sort ascending by id, request `since_id = last id seen`, stop on an empty page. Used where the vendor's page-number pagination skipped records when new ones arrived mid-run.
+- **Page number with a modified-date window.** The default for well-behaved endpoints.
+- **Opaque page token.** The marketplace returns `next_page_token`. Large time ranges are split into smaller windows first, because the API caps the total number of results per query.
+- **Async report.** The ads API creates a report job, which I poll every 10 seconds, then page through with a cursor at 500 rows per page.
+- **Parent and child.** Some endpoints only return detail for a list of ids. The parent pipeline writes its output to `runs/<run_id>/` in Cloud Storage; the child reads that file and requests details 50 ids at a time.
+
+Retries use `tenacity` with a policy per error class rather than one generic retry. The marketplace was the strictest, so its policy is the most explicit:
+
+```python title="app/http.py"
+import httpx
+from tenacity import retry, retry_if_exception, stop_after_attempt, wait_random_exponential
+
+
+def is_retryable(error: BaseException) -> bool:
+    if isinstance(error, httpx.TransportError):
+        return True
+    if isinstance(error, httpx.HTTPStatusError):
+        return error.response.status_code == 429 or error.response.status_code >= 500
+    return False
+
+
+retry_policy = retry(
+    retry=retry_if_exception(is_retryable),
+    wait=wait_random_exponential(multiplier=2, max=120),
+    stop=stop_after_attempt(8),
+    reraise=True,
+)
+```
+
+Some vendors return HTTP 200 for every request and put the real status in the body (one call center API uses `9999` for success). Each such client checks the body and raises an `httpx.HTTPStatusError` itself, so the same retry policy applies.
+
+### Marketplace OAuth and request signing
+
+The marketplace integration was the most involved. Each seller account has to authorize the app in a browser, and the resulting access token lasts days, not months. I built a small FastAPI service on Cloud Run with four routes:
+
+- `/authorize` redirects the shop owner to the marketplace's consent page.
+- `/callback` exchanges the code for tokens and writes them to a private Cloud Storage object.
+- `/status` shows each shop's token expiry for the BI analyst to check.
+- `/refresh` refreshes a token on demand.
+
+The first pipeline in each run, `Shops`, refreshes any token that expires within 24 hours, so no human needs to remember. Every request is signed: the signature is an HMAC-SHA256 of the path, the sorted query parameters, and the body, keyed with the app secret. Getting the canonical string exactly right took longer than the rest of the client; a test with a known request and signature from the vendor's documentation now guards it.
+
+There are 17 marketplace pipelines: orders, returns, cancellations, settlement statements and their transactions, affiliate orders, and product, video, and livestream performance. Order details are requested in batches of 50 ids read from the order list's run folder.
+
+### Reaching the on-premises ERP
+
+The ERP holds the general ledger, invoices, purchasing, production, and inventory, which makes it the most important source and the hardest to reach.
+
+<Figure
+  src="/images/works/online-retailer-data-platform/erp-tunnel.svg"
+  alt="Inside the GKE cluster, an ingestion pod has a pipeline container and a sidecar that redirects TCP 1433 over SOCKS5 to a single-replica tunnel proxy, which holds the WireGuard key and connects over UDP to the ERP's SQL Server in the head office network."
+  caption="Every ERP pod shares one WireGuard peer through a proxy, without needing special network privileges in the pipeline itself."
+  width={1160}
+  height={400}
+/>
+
+The vendor allows one WireGuard peer. That ruled out running WireGuard inside each pod, which would also have needed `NET_ADMIN` on every pipeline container. The design that worked:
+
+1. A single-replica **tunnel proxy** Deployment runs `wireproxy`, a userspace WireGuard client that exposes a SOCKS5 port. It holds the one peer key.
+2. Each ERP pod gets a **sidecar** with `redsocks` and an `iptables` rule that sends outbound TCP 1433 to the proxy. Only the sidecar has `NET_ADMIN`; a startup probe holds the pipeline container until the redirect is in place.
+3. The pipeline container connects to the ERP's private address as if it were local.
+
+The ERP's data comes through a vendor stored procedure that takes a table name, a column list, a filter type, and the last id returned, and pages by id:
+
+```sql title="procedure.sql"
+SET LOCK_TIMEOUT 120000;
+DECLARE @IsFinished INT;
+
+EXEC dbo.usp_GetData
+    @TableName = '{{ table_name }}'
+    ,@ColumnList = '{{ columns | join(",") }}'
+    ,@FilterType = {{ filter_type }}
+    {%- if filter_type == 1 %}
+    ,@ModifiedFrom = '{{ start.isoformat() }}'
+    ,@ModifiedTo = '{{ end.isoformat() }}'
+    {%- elif filter_type == 2 %}
+    ,@DocDateFrom = '{{ start.to_date_string() }}'
+    ,@DocDateTo = '{{ end.to_date_string() }}'
+    {%- endif %}
+    ,@LastId = {{ last_id }}
+    ,@IsFinished = @IsFinished OUTPUT;
+
+SELECT @IsFinished AS IsFinished;
+```
+
+Each of the 91 ERP tables is a YAML file with its columns, its id column, and one of three filter types:
+
+- **Modified date** for master data and documents that carry a reliable modification timestamp. Runs four times a day over the last interval.
+- **Document date** for ledgers, whose lines are rewritten during month-end adjustments without touching the modification date. Runs nightly over a 180-day lookback, in 9-day windows to keep each procedure call under the lock timeout.
+- **Whole year** for opening balances, reloaded nightly for the previous year.
+
+Because paging is by id, re-running a page returns the same rows, so a connection drop mid-table is safe: a `RetryingConnection` wrapper reconnects with exponential backoff and resumes from the last id. One failure mode remained: the procedure occasionally stalled forever holding a lock. A watchdog thread now dumps the stack and kills the process after 15 minutes without progress, and Airflow retries the task.
+
+### Webhooks for pages and messages
+
+Customer comments and private messages on the retailer's social pages are an important sales channel. Customers often order by sending a phone number in a message. These arrive by webhook, not polling.
+
+The first version, in TypeScript on Cloud Run, wrote events to BigQuery through the Storage Write API with change-data-capture upserts. The rewrite in phase 2 is simpler and safer:
+
+1. A FastAPI service on Cloud Run checks the verify token, validates each entry with Pydantic, and publishes it to Pub/Sub with the event type as an attribute.
+2. A **BigQuery subscription** writes messages straight into a raw table, with a dead-letter topic that also lands in BigQuery.
+
+The service has no database client at all and returns in a few milliseconds, which the webhook sender requires. In dbt, a JavaScript UDF built on `libphonenumber` extracts and normalizes phone numbers from message text, so marketing can match conversations to orders.
+
+### dbt: the clean layer
+
+<Figure
+  src="/images/works/online-retailer-data-platform/dbt-layers.svg"
+  alt="Four boxes from left to right: raw STG tables that are append-only, 233 clean SRC models that are incremental and deduplicated, 196 domain marts, and 9 exposures for dashboards; 99 sheet models feed the marts from below."
+  caption="Each layer is run by a different trigger: the clean layer by its source's ingestion, the marts by the dashboards that need them."
+  width={1160}
+  height={420}
+/>
+
+Every clean model follows the same pattern: read only raw rows newer than the newest row already in the model, parse them, and keep the latest version of each record.
+
+```sql title="models/src/web_store/src__web_store__orders.sql"
+{{
+    config(
+        unique_key=["id"],
+        partition_by={"field": "date(created_on)", "data_type": "date", "granularity": "day"},
+    )
+}}
+
+select
+    id,
+    {{ parse_json("data", "$.code") }} as code,
+    {{ parse_json("data", "$.status") }} as status,
+    {{ parse_json("data", "$.total", "numeric") }} as total,
+    {{ to_local("data", "$.created_on") }} as created_on,
+    {{ to_local("data", "$.modified_on") }} as modified_on,
+    _sys_created_at,
+from {{ source("stg__web_store", "Order") }}
+{% if is_incremental() %}
+where _sys_created_at > '{{ get_bookmark() }}'
+{% endif %}
+qualify row_number() over (partition by id order by _sys_created_at desc) = 1
+```
+
+`get_bookmark` reads the model's own maximum load timestamp, so each run scans only the raw partitions it has not seen:
+
+```sql title="macros/get_bookmark.sql"
+{% macro get_bookmark(column="_sys_created_at") %}
+    {%- if execute and adapter.get_relation(this.database, this.schema, this.identifier) %}
+        {%- set sql = "select coalesce(max(" ~ column ~ "), timestamp('1970-01-01')) from " ~ this %}
+        {{ return(dbt_utils.get_single_value(sql, default="'1970-01-01'")) }}
+    {%- else %}
+        {{ return("'1970-01-01'") }}
+    {%- endif %}
+{% endmacro %}
+```
+
+Two details matter more than they look:
+
+- **Bookmark on load time, not source time.** Source modification dates go backwards (the ERP rewrites old ledger lines with old dates), but load time only moves forward. Every record a pipeline ever lands is picked up exactly once.
+- **Make local time explicit.** Every timestamp the business sees is converted to `Asia/Ho_Chi_Minh` in the clean layer, once. Marts never call a time zone function. Before this rule, a day's revenue could differ by the seven hours between midnight UTC and midnight local time, depending on which model you read.
+
+### dbt: headers and lines in the ERP
+
+ERP documents have a header (an invoice) and lines (its items). When a user edits an invoice, the ERP may delete lines, add lines, or renumber them, but the raw data only shows the lines that exist now. A plain `merge` on the line key would leave deleted lines in the warehouse forever.
+
+The fix is a pre-hook that deletes every line of every header that changed, followed by a model that inserts only the latest version of each header's lines:
+
+```sql title="macros/erp.sql"
+{% macro erp__detail_pre_hook(header_key, source_ref) %}
+    {% if is_incremental() %}
+    delete from {{ this }} where {{ header_key }} in (
+        select distinct {{ header_key }}
+        from {{ source_ref }}
+        where _sys_created_at > '{{ get_bookmark() }}'
+    );
+    {% endif %}
+{% endmacro %}
+
+{% macro erp__detail_model(stg, header_key, line_key) %}
+    with
+    stg as (
+        {{ stg }}
+        {% if is_incremental() %} where _sys_created_at > '{{ get_bookmark() }}' {% endif %}
+    ),
+    header_rank as (
+        select *, dense_rank() over (partition by {{ header_key }} order by _sys_created_at desc) as _header_rank
+        from stg
+    ),
+    line_rank as (
+        select *, row_number() over (partition by {{ line_key }}, _header_rank order by _sys_created_at desc) as _line_rank
+        from header_rank
+    )
+    select * except (_header_rank, _line_rank)
+    from line_rank
+    where _header_rank = 1 and _line_rank = 1
+{% endmacro %}
+```
+
+`dense_rank` on the header picks the most recent load of that document; `row_number` within it removes duplicate lines from overlapping windows. Thirty-four ERP line tables use this pair of macros, and it is the reason the warehouse's general ledger now ties to the ERP's own trial balance to the last unit of currency.
+
+### dbt: marts and business rules
+
+Marts are grouped by domain, each in its own dataset, so Power BI permissions can follow departments:
+
+- **Dimensions (62)**: products with their category hierarchy, customers unified across the web store, marketplace, and CRM, stores, distributors, retail chain outlets, sales staff, and a date dimension with the retailer's fiscal calendar and holiday seasons.
+- **Sales (44)**: sell-in and sell-out by channel, distributor orders from the field sales app, retail chain sell-out from their weekly files, and KPI attainment against targets kept in Sheets.
+- **Finance (16)**: profit and loss by sales channel, the general ledger, and a marketplace P&L by SKU built from settlement statements, with commission, shipping subsidies, vouchers, and affiliate fees allocated to the order lines that incurred them.
+- **Inventory (18)**: daily balances by warehouse, cost of goods sold, gross margin, and purchase orders with receipt and payment lead times.
+- **Marketing (25)**: spend and performance from Meta, Google Ads, GA4, and the customer data platform, with ROAS calculated against revenue from every channel the ads influence.
+- **Manufacturing (14)**, **logistics**, and a few smaller domains: production plans and quality checks, and order processing time from the warehouse system's status history.
+
+The Google Sheets models are a quiet workhorse. Each retail chain sends sell-out in its own layout, and the trade team keeps one tab per chain. A macro reads each tab's header at compile time and generates the unpivot, so a new chain is a new tab, not a new model:
+
+```sql title="macros/sheets.sql"
+{% macro unpivot_sheet(relation, id_columns) %}
+    {%- set columns = adapter.get_columns_in_relation(relation) %}
+    {%- set value_columns = columns | rejectattr("name", "in", id_columns) | list %}
+    select {{ id_columns | join(", ") }}, period, safe_cast(value as numeric) as value
+    from {{ relation }}
+    unpivot (value for period in ({{ value_columns | map(attribute="quoted") | join(", ") }}))
+{% endmacro %}
+```
+
+### Wiring ingestion to dbt
+
+Each ingestion DAG has the same shape: compute the window, fan out one pod per table, then run dbt for that source.
+
+<Figure
+  src="/images/works/online-retailer-data-platform/dag-shape.svg"
+  alt="An Airflow DAG: set_args fans out to one pod per table; every pod connects to both a trigger dbt task with the all_done_min_one_success rule and a gate task with the all_success rule; trigger dbt then leads into the gate."
+  caption="Every ingestion DAG has this shape. A partial failure still refreshes the models whose data did arrive, but the run is still marked failed."
+  width={1040}
+  height={420}
+/>
+
+```python title="airflow/web_store.py"
+with DAG(
+    dag_id="web_store_ingestion",
+    schedule=CronDataIntervalTimetable("45 1-23/2 * * *", timezone="Asia/Ho_Chi_Minh"),
+    start_date=pendulum.datetime(2026, 1, 1, tz="Asia/Ho_Chi_Minh"),
+    catchup=False,
+    max_active_runs=1,
+) as dag:
+    args = set_args()
+
+    run_dbt = trigger_dbt(
+        wait_for_completion=True,
+        conf={"dbt_args": "--select example.src.web_store"},
+        trigger_rule="all_done_min_one_success",
+    )
+    gate = EmptyOperator(task_id="gate", trigger_rule="all_success")
+    run_dbt >> gate
+
+    for task_id, pipeline in PIPELINES.items():
+        args >> create_pod(task_id, pipeline, args["start"], args["end"]) >> [run_dbt, gate]
+```
+
+The two trigger rules solve a real annoyance. With the default `all_success`, a single failed table (often a vendor timeout) blocked dbt for every other table in the source, so a dashboard went stale because of one unrelated endpoint. With `all_done_min_one_success`, dbt runs as long as something arrived, and the `gate` task, which needs every upstream to succeed, still turns the run red so the failure is not hidden.
+
+dbt itself runs in one central DAG with no schedule. It starts a pod from the dbt image with whatever `dbt_args` it is given, and allows up to eight concurrent runs since sources rarely touch the same models.
+
+### Refresh by exposure
+
+Ingestion keeps the clean layer current; dashboards decide when marts rebuild. Each Power BI dashboard is a dbt exposure that lists the marts it reads. A short list in Python turns every exposure into a DAG:
+
+```python title="airflow/presentation.py"
+@dataclass(frozen=True)
+class Exposure:
+    name: str
+    domain: str
+    cron: str | None
+
+    @property
+    def dag_id(self) -> str:
+        return f"{self.name.replace('_', '-')}-refresh"
+
+
+EXPOSURES = [
+    Exposure("profit_and_loss", "finance", "15 0 * * *"),
+    Exposure("marketplace_pnl", "finance", "15 0 * * *"),
+    Exposure("inventory", "inventory", "15 0 * * *"),
+    Exposure("web_store", "marketing", "0 8,12,16,20 * * *"),
+    Exposure("order_processing", "logistics", "0 7,12,17,22 * * *"),
+    Exposure("finance_cube", "finance", None),
+]
+
+for exposure in EXPOSURES:
+    with DAG(dag_id=exposure.dag_id, schedule=exposure.cron, catchup=False, max_active_runs=1) as dag:
+        trigger_dbt(wait_for_completion=True, conf={"dbt_args": f"-s +exposure:{exposure.name}"})
+    globals()[exposure.dag_id] = dag
+```
+
+`+exposure:<name>` selects every model upstream of that dashboard and nothing else. The web store dashboard rebuilds four times a day; finance rebuilds once, just after midnight, when the nightly ERP loads are complete; the finance cube rebuilds only when someone presses the button before a board meeting. Adding a dashboard is one line, and its schedule is visible next to every other dashboard's.
+
+### Moving logic out of Power BI
+
+In phase 1, Power BI read SQL views and did much of the work in Power Query and DAX: joins, return handling, channel mapping, fiscal periods. That made reports slow to open and impossible to test, and two reports could compute the same metric differently.
+
+During 2026 I moved that logic into dbt, one report at a time, and replaced each view with a table. I also retired the BigQuery scheduled queries that had grown up beside the views. Power BI now reads finished tables and does little more than filter and draw. The P&L report went from about 40 seconds to open to under 5.
+
+### Cost attribution
+
+Every BigQuery job carries labels. Pipelines label load jobs with their source; dbt's `query_comment` macro copies each model's `labels` config into the job's labels:
+
+```yaml title="dbt_project.yml"
+query-comment:
+  comment: "{{ query_comment(node) }}"
+  job-label: true
+
+models:
+  example:
+    src:
+      +materialized: incremental
+      web_store:
+        +schema: SRC_WebStore
+        +labels:
+          domain: web_store
+```
+
+A short query on `INFORMATION_SCHEMA.JOBS` grouped by `labels.domain` shows exactly what each source and each dashboard costs. It found the two most expensive models in a week, both full-table scans that a partition filter fixed.
+
+### CI and delivery
+
+All delivery is GitHub Actions:
+
+- **Images**: each repository builds its image on push to `master` and pushes it to Artifact Registry, with layer caching.
+- **DAGs**: a reusable workflow in the Airflow repository syncs a repository's `airflow/` folder to its prefix in the DAG bucket. It runs only when that folder changes.
+- **dbt**: the dbt repository builds its image, deploys its DAGs, and publishes `dbt docs` to a static bucket behind IAP, which the BI analyst uses as the data dictionary.
+
+Each repository also has a pytest suite. Most tests are integration tests that run a pipeline against the live source for a short window and assert that it returns typed, non-empty rows; the ERP repository adds a test that every table's YAML loads and every DAG imports.
+
+## Challenges and trade-offs
+
+### Airflow on GKE instead of Cloud Composer
+
+Cloud Composer would have given me managed Airflow with no Helm chart to maintain. I chose to run Airflow myself on GKE Autopilot because:
+
+- **Cost.** The smallest Composer environment costs several hundred dollars a month before any task runs. Autopilot bills per pod; with KubernetesExecutor and deferrable operators, the always-on footprint is a scheduler, a triggerer, the web server, and Postgres, and the whole cluster runs for well under half of Composer's floor.
+- **Version.** I wanted Airflow 3's task SDK and `CronDataIntervalTimetable` behavior on day one, before Composer offered it.
+- **One cluster for everything.** The ERP tunnel proxy, the ingestion pods, and an Airbyte trial all needed a cluster anyway.
+
+The trade-off is real: I own upgrades, the metadata database, and the Helm values. I accepted it because Autopilot removes node management, and because the platform is small enough that an Airflow outage of an hour costs a delayed dashboard, not lost data. The raw layer is append-only and every pipeline is windowed, so a missed run is fixed by triggering it again.
+
+### Build connectors, or use Airbyte
+
+In mid-2026 I trialed Airbyte OSS on the same cluster for the ads source, managed with Airbyte's Terraform provider. It worked, but I kept the custom pipeline:
+
+- Most of the retailer's sources are local SaaS products with no Airbyte connector, so Airbyte would have covered three of sixteen sources at best.
+- The custom ads pipeline already handled breakdowns by age, gender, device, and region, and re-pulled the last seven days to catch late attribution. Reproducing that in Airbyte needed custom configuration that was no simpler.
+- Airbyte added another stateful service, with its own database and upgrades.
+
+For a team with many mainstream SaaS sources, the answer would be different. Here, one well-tested template plus about 300 lines per source was cheaper to own.
+
+### Re-pull windows instead of change data capture
+
+None of the sources offered change data capture. The ERP's modification dates are unreliable for ledgers, and ad platforms restate conversions for days. Rather than trusting any source's notion of "changed since", most pipelines re-pull an overlapping window: seven days for ads, 180 days for ERP ledgers, the whole year for opening balances.
+
+This costs extra API calls and raw storage, since the same record lands many times. It is cheap at this scale (raw storage is a few dollars a month) and it removes an entire class of bugs. The clean layer's `qualify row_number()` makes the duplicates invisible to everyone downstream.
+
+### The warehouse system's VPN
+
+The warehouse system sits behind a different VPN. The first design started a Compute Engine VM running WireGuard, ran a Cloud Run job with 31 parallel tasks through it, and stopped the VM, all coordinated by Cloud Workflows. It worked, but a failed workflow sometimes left the VM running for days.
+
+After the move to Airflow, the DAG creates a tunnel proxy Deployment like the ERP's, waits for it, runs the pods, and deletes the proxy in a teardown task that runs even when pods fail. Nothing is left behind, and both sources now use the same network pattern.
+
+### DAG delivery latency
+
+Reading DAGs from a FUSE-mounted bucket means a new DAG takes two to three minutes to appear. Git-sync would have been faster but would have forced every source's DAG into one repository. I chose per-repository ownership and documented the delay.
+
+### What I deferred: tests and history
+
+I made two deliberate shortcuts that I would not repeat:
+
+- **No dbt data tests.** In the rush to replace spreadsheets, correctness was checked by reconciling marts against source reports with finance, not by `unique` and `not_null` tests in CI. It worked because one person knew every model; it would not survive a second engineer.
+- **No slowly changing dimensions.** Product categories and sales staff assignments are stored as their current value. When a product moved category mid-year, last year's category report changed with it. The raw layer still has every version, so snapshots can be rebuilt from it, but they should have existed from the start.
+
+## Results
+
+<Figure
+  src="/images/works/online-retailer-data-platform/freshness.svg"
+  alt="Grouped horizontal bar chart of worst-case data age in hours, before and after: web store orders 26 to 3, order processing time 26 to 5, ad spend and ROAS 48 to 8, ERP ledgers up to 7 days to 6, inventory balances 26 to 24, which is daily by design."
+  caption="Worst-case data age per dashboard, before and after the platform. Inventory stays daily because planning only needs a morning snapshot."
+  width={1040}
+  height={460}
+/>
+
+<Metrics
+  items={[
+    { value: "5 → 1.5 days", label: "Month-end close" },
+    { value: "~25 h", label: "Analyst time saved per week" },
+    { value: "40 s → 5 s", label: "P&L report load time" },
+    { value: "120+", label: "Weekly dashboard users" },
+  ]}
+/>
+
+- **One number per question.** Revenue, margin, and order counts come from one set of marts. The daily sales meeting stopped starting with "which report are you looking at?".
+- **Faster close.** Finance closes the month in a day and a half instead of five. The general ledger mart ties to the ERP's trial balance, and the channel P&L is ready the morning after month end instead of being assembled by hand.
+- **A marketplace P&L by SKU.** Settlement statements allocated to order lines showed that about 12% of the marketplace catalog sold at a loss after fees, subsidies, and affiliate commission. The e-commerce team repriced or delisted those SKUs within a quarter.
+- **Marketing measured against every channel.** ROAS now counts marketplace and social-message orders, not just web store orders, which moved roughly a fifth of the ads budget toward campaigns that had looked unprofitable.
+- **Operations visibility.** The order processing dashboard showed that most delays happened between picking and handover to carriers in the afternoon wave. The warehouse added a second handover slot, and the share of orders shipped the same day rose from 71% to 88%.
+- **Reliable runs.** Over the last quarter, 99% of scheduled DAG runs succeeded without intervention. Most failures were vendor timeouts that the next run recovered automatically.
+- **Small bill.** The whole platform, including the GKE cluster, BigQuery, storage, and Cloud Run, runs for about $420 a month. BigQuery query cost dropped by roughly 70% after the move to incremental, partitioned models and the cleanup that job labels made possible.
+- **Easy to extend.** Adding the in-store promoter reporting app, the most recent source, took two days from first commit to dashboard, most of it spent agreeing on definitions.
+
+## Lessons learned
+
+- **Keep raw data append-only and boring.** Storing every version of every record, with the payload untouched, made every later mistake cheap to fix. It also made platform migrations, on the source side and on the warehouse side, non-events.
+- **One template beats many clever pipelines.** The template is not sophisticated. Its value is that every source looks the same: the same command line, the same raw schema, the same DAG shape, the same tests. When something breaks at 7 a.m., there is only one structure to debug.
+- **Let consumers set freshness.** Driving mart refreshes from dbt exposures put each dashboard's schedule where the business could see and change it, and stopped the platform from rebuilding everything just because one source had new data.
+- **Bookmark on load time.** Source timestamps lie in more ways than I expected. A monotonic load timestamp, assigned by the pipeline, is the only watermark I have never had to debug.
+- **Write the tests before the second engineer arrives.** Reconciling with finance proved the numbers right once; tests are what keep them right. Adding `unique`, `not_null`, and relationship tests to the clean layer, plus snapshots for the dimensions that change, is the first item on the roadmap.
+- **Managed is not always cheaper.** For a small platform with one engineer, Airflow on Autopilot cost less than half of Cloud Composer and was not much more work. The deciding factor was that nothing in the design depended on Airflow's own state to recover data.

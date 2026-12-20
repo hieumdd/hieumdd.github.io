@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" font-family="system-ui, sans-serif" font-size="15">
+<rect width="960" height="360" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<g stroke="#334155" stroke-width="1.5">
+<rect x="20" y="120" width="200" height="120" rx="10" fill="#dbeafe"/>
+<rect x="320" y="50" width="260" height="100" rx="10" fill="#bbf7d0"/>
+<rect x="320" y="210" width="260" height="100" rx="10" fill="#bbf7d0"/>
+<rect x="680" y="50" width="260" height="100" rx="10" fill="#f1f5f9"/>
+<rect x="680" y="210" width="260" height="100" rx="10" fill="#f1f5f9"/>
+</g>
+<g fill="#0f172a" text-anchor="middle">
+<text x="120" y="170" font-weight="600">One Helm chart</text><text x="120" y="193" font-size="13">make install</text><text x="120" y="212" font-size="13">NAMESPACE=name</text>
+<text x="450" y="90" font-weight="600">Namespace and release</text><text x="450" y="113" font-size="13">server one</text>
+<text x="450" y="250" font-weight="600">Namespace and release</text><text x="450" y="273" font-size="13">server two</text>
+<text x="810" y="90" font-weight="600">Own pod, volume, IP</text><text x="810" y="113" font-size="13">own world and players</text>
+<text x="810" y="250" font-weight="600">Own pod, volume, IP</text><text x="810" y="273" font-size="13">own world and players</text>
+</g>
+<g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M220 160L315 105"/><path d="M220 200L315 255"/><path d="M580 100H675"/><path d="M580 260H675"/>
+</g>
+</svg>

@@ -82,12 +82,6 @@ const WorkPage = async ({ params }: Props) => {
             <time dateTime={meta.date}>{dateFormat.format(new Date(meta.date))}</time>
             <span aria-hidden="true">·</span>
             {meta.type}
-            {meta.role && (
-              <>
-                <span aria-hidden="true">·</span>
-                {meta.role}
-              </>
-            )}
             {meta.draft && <DraftBadge />}
           </p>
         </header>

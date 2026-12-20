@@ -36,7 +36,6 @@ To run `check:export` after `build:drafts`, set `SHOW_DRAFTS=1`.
    domains: # one or more; the catalog filter lists every domain in use
      - Data Engineering
    type: Professional # or Personal
-   role: Data Engineer # optional
    technologies:
      - Python
    thumbnail: /images/works/my-project/thumbnail.png # 16:9; card image and page cover

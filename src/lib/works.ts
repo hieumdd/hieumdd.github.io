@@ -12,7 +12,6 @@ const metaSchema = z.strictObject({
   date: z.iso.date('Must be a quoted "YYYY-MM-DD" date'),
   domains: z.array(z.string().min(1)).min(1),
   type: z.enum(["Professional", "Personal"]),
-  role: z.string().min(1).optional(),
   technologies: z.array(z.string().min(1)).min(1),
   thumbnail: z.string().startsWith("/", "Must be a path under public/, starting with /"),
   featured: z.boolean().default(false),

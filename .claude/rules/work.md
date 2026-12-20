@@ -14,7 +14,7 @@ A work is one MDX case study in `content/works/`. The filename is the slug and t
 - New works start as `draft: true`. Only the user publishes one.
 - `domains` are business domains: the industry or market the work serves, such as Retail, E-commerce, Logistics, Supply Chain, Finance, Healthcare, Media, or Marketing. Never an engineering discipline (Data Engineering, Software Engineering) or a technology. Use Title Case.
 - Reuse the exact spelling of existing `domains` and `technologies`, since the catalog filters by exact value.
-- Thumbnails are 16:9. A raster thumbnail is also the page's social preview; an SVG falls back to the site image.
+- Thumbnails are 16:9 PNG or JPG, since the thumbnail is also the page's Open Graph preview. A drawn thumbnail keeps its source as `thumbnail.svg` next to `thumbnail.png`; edit the SVG, then run `npm run thumbnails` (see the `create-work-thumbnail` skill).
 
 ## Content
 

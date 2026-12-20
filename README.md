@@ -30,8 +30,8 @@ npm run dev
    title: My project
    description: One sentence for the catalog and search results.
    date: "2026-01-31" # quoted; sorts the catalog, newest first
-   domains: # one or more; the catalog filter lists every domain in use
-     - Data Engineering
+   domains: # one or more business domains (Retail, E-commerce, Logistics); the catalog filter lists every domain in use
+     - Retail
    type: Professional # or Personal
    technologies:
      - Python

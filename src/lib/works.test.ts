@@ -20,7 +20,7 @@ const write = (filename: string, overrides: Record<string, unknown> = {}) => {
     title: "Title",
     description: "Description",
     date: "2026-01-01",
-    domains: ["Data Engineering"],
+    domains: ["Retail"],
     type: "Professional",
     technologies: ["Python"],
     thumbnail: "/thumbnail.png",
@@ -94,9 +94,9 @@ describe("loadWorks", () => {
 
 describe("getWorkTags", () => {
   it("returns each domain and technology once, sorted", () => {
-    write("a.mdx", { domains: ["Data Engineering", "Analytics"], technologies: ["dbt", "BigQuery"] });
-    write("b.mdx", { domains: ["Analytics"], technologies: ["BigQuery", "Airflow"] });
+    write("a.mdx", { domains: ["Retail", "Logistics"], technologies: ["dbt", "BigQuery"] });
+    write("b.mdx", { domains: ["Logistics"], technologies: ["BigQuery", "Airflow"] });
     const metas = loadWorks(dir, { includeDrafts: false, publicDir: dir }).map(({ meta }) => meta);
-    expect(getWorkTags(metas)).toEqual({ domains: ["Analytics", "Data Engineering"], technologies: ["Airflow", "BigQuery", "dbt"] });
+    expect(getWorkTags(metas)).toEqual({ domains: ["Logistics", "Retail"], technologies: ["Airflow", "BigQuery", "dbt"] });
   });
 });

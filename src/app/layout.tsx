@@ -7,8 +7,7 @@ import type { PropsWithChildren } from "react";
 
 import { NavigationLinks } from "../components/navigation-links";
 import { ContactLinks } from "../components/contact-links";
-import { site } from "../lib/site";
-import icon from "./icon.svg";
+import { asset, site } from "../lib/site";
 import "./globals.css";
 
 const quicksand = Quicksand({ subsets: ["latin", "vietnamese"], variable: "--font-quicksand" });
@@ -21,7 +20,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(new URL(site.url).origin),
   title: { default: title, template: `%s | ${site.name}` },
   description: site.description,
-  openGraph: { type: "website", locale: "en_US", siteName: site.name },
+  icons: { icon: { url: asset("/icon.svg"), type: "image/svg+xml" }, apple: asset("/apple-touch-icon.png") },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: site.name,
+    images: [{ url: asset("/opengraph-image.png"), width: 1200, height: 630, alt: `${site.name}, ${site.role}` }],
+  },
   twitter: { card: "summary_large_image" },
 };
 
@@ -35,7 +40,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => {
       <body className="flex min-h-screen flex-col bg-base-200 font-normal text-base-content antialiased">
         <Container as="header" className="navbar justify-between border-b border-base-300">
           <Link href="/">
-            <Image src={icon} alt={`${site.name}, home`} loading="eager" className="size-10" />
+            <Image src={asset("/icon.svg")} width={40} height={40} alt={`${site.name}, home`} loading="eager" className="size-10" />
           </Link>
           <nav aria-label="Main">
             <NavigationLinks />

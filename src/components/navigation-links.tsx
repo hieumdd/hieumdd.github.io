@@ -20,7 +20,7 @@ export const NavigationLinks = () => {
           <li key={href}>
             <Link href={href} aria-current={isActive ? "page" : undefined} className={cx(
                 "rounded-none border-b-2 font-semibold hover:bg-transparent aria-[current=page]:bg-transparent! aria-[current=page]:text-base-content!",
-                isActive ? "border-current" : "border-transparent hover:border-base-300",
+                isActive ? "border-current" : "border-transparent hover:border-base-content/50",
               )}
             >
               {label}

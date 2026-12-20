@@ -1,7 +1,7 @@
 "use client";
 
-import type { ComponentPropsWithoutRef } from "react";
 import { useLottie } from "lottie-react";
+import type { ComponentPropsWithoutRef } from "react";
 
 type HelloAnimationProps = ComponentPropsWithoutRef<"div">;
 

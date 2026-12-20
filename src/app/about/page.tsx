@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { ProfilePageJsonLd } from "next-seo";
 
+import { ContactLinks } from "../../components/contact-links";
 import { Main } from "../../components/main";
 import { Section, SectionHeader } from "../../components/section";
-import { ContactLinks } from "../../components/contact-links";
 import { pageMetadata, person } from "../../lib/seo";
 import { site } from "../../lib/site";
 

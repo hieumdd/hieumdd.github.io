@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ContactLinks } from "../components/contact-links";
 import { HeroLottie } from "../components/hello-lottie";
 import { Main } from "../components/main";
-import { WorkCard } from "../components/work-card";
 import { Section, SectionHeader, SectionLink } from "../components/section";
-import { ContactLinks } from "../components/contact-links";
+import { WorkCard } from "../components/work-card";
 import { pageMetadata } from "../lib/seo";
 import { site } from "../lib/site";
 import { getFeaturedWorks } from "../lib/works";

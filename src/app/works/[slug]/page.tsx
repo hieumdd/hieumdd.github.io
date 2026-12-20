@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { ArticleJsonLd, BreadcrumbJsonLd } from "next-seo";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArticleJsonLd, BreadcrumbJsonLd } from "next-seo";
 
 import { DraftBadge } from "../../../components/draft-badge";
 import { Main } from "../../../components/main";

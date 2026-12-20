@@ -2,10 +2,10 @@
 
 import { cx } from "class-variance-authority";
 import Link from "next/link";
+import { ComponentPropsWithoutRef } from "react";
 import { LuCalendar, LuGithub, LuLinkedin, LuMail } from "react-icons/lu";
 
 import { site } from "../lib/site";
-import { ComponentPropsWithoutRef } from "react";
 
 type ContactLinksProps = ComponentPropsWithoutRef<"a">;
 

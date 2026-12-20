@@ -2,6 +2,7 @@
 
 import { cx } from "class-variance-authority";
 import { useRef, useState } from "react";
+
 import type { WorkMeta } from "../lib/works";
 import { WorkCard } from "./work-card";
 

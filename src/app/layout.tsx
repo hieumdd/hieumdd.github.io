@@ -6,10 +6,11 @@ import Image from "next/image";
 import Link from "next/link";
 import type { PropsWithChildren } from "react";
 
-import { NavigationLinks } from "../components/navigation-links";
 import { ContactLinks } from "../components/contact-links";
+import { NavigationLinks } from "../components/navigation-links";
 import { sharedOpenGraph } from "../lib/seo";
 import { asset, site } from "../lib/site";
+
 import "./globals.css";
 
 const quicksand = Quicksand({ subsets: ["latin", "vietnamese"], variable: "--font-quicksand" });

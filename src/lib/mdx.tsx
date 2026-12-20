@@ -1,4 +1,3 @@
-import * as runtime from "react/jsx-runtime";
 import { evaluate } from "@mdx-js/mdx";
 import { cva } from "class-variance-authority";
 import type { Root } from "hast";
@@ -7,11 +6,13 @@ import type { MDXComponents } from "mdx/types";
 import NextImage from "next/image";
 import Link from "next/link";
 import type { ComponentProps, PropsWithChildren } from "react";
+import * as runtime from "react/jsx-runtime";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import { type Options as PrettyCodeOptions, rehypePrettyCode } from "rehype-pretty-code";
+import { rehypePrettyCode, type Options as PrettyCodeOptions } from "rehype-pretty-code";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { visit } from "unist-util-visit";
+
 import { CodeBlock } from "../components/code-block";
 import { asset } from "./site";
 import type { Work } from "./works";

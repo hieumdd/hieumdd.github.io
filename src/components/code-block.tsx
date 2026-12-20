@@ -1,6 +1,6 @@
 "use client";
 
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 export const CodeBlock = (props: ComponentProps<"pre">) => {
   const ref = useRef<HTMLPreElement>(null);

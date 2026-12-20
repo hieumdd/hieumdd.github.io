@@ -8,5 +8,5 @@ export const HelloLottie = ({ className }: { className?: string }) => {
     autoplay: true,
     loop: true,
   });
-  return <div ref={lottie.setDisplayRef} className={className} />;
+  return <div ref={lottie.setDisplayRef} aria-hidden="true" className={className} />;
 };

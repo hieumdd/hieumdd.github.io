@@ -56,7 +56,13 @@ type FigureProps = {
 const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
   return (
     <figure>
-      <NextImage src={src} alt={alt ?? caption ?? ""} width={width ?? 0} height={height ?? 0} className="mx-auto h-auto w-auto max-w-full rounded-lg border border-base-300 bg-base-100" />
+      <NextImage
+        src={src}
+        alt={alt ?? caption ?? ""}
+        width={width ?? 0}
+        height={height ?? 0}
+        className="mx-auto h-auto w-auto max-w-full rounded-lg border border-base-300 bg-base-100"
+      />
       {caption && <figcaption className="text-center">{caption}</figcaption>}
     </figure>
   );
@@ -64,9 +70,9 @@ const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
 
 const Metrics = ({ items }: { items: { value: string; label: string }[] }) => {
   return (
-    <dl className="not-prose stats my-8 w-full stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal">
+    <dl className="not-prose my-8 grid w-full gap-px overflow-hidden rounded-box border border-base-300 bg-base-300 sm:grid-cols-2">
       {items.map(({ value, label }) => (
-        <div key={label} className="stat">
+        <div key={label} className="stat bg-base-100">
           <dt className="stat-title">{label}</dt>
           <dd className="stat-value">{value}</dd>
         </div>

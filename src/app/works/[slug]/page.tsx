@@ -31,7 +31,7 @@ const findWork = async (params: Props["params"]) => {
   return getWorks().find(({ meta }) => meta.slug === slug);
 };
 
-const ogImage = (meta: WorkMeta) => (meta.thumbnail.endsWith(".svg") ? defaultOgImage : { url: meta.thumbnail, alt: meta.title });
+const ogImage = (meta: WorkMeta) => (meta.thumbnail.endsWith(".svg") ? defaultOgImage : { url: meta.thumbnail, width: 1200, height: 675, alt: meta.title });
 
 export const generateMetadata = async ({ params }: Props): Promise<Metadata> => {
   const work = await findWork(params);

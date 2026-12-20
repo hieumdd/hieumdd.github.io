@@ -18,7 +18,10 @@ export const NavigationLinks = () => {
         const isActive = `${pathname}/`.startsWith(href);
         return (
           <li key={href}>
-            <Link href={href} aria-current={isActive ? "page" : undefined} className={cx(
+            <Link
+              href={href}
+              aria-current={isActive ? "page" : undefined}
+              className={cx(
                 "rounded-none border-b-2 font-semibold hover:bg-transparent aria-[current=page]:bg-transparent! aria-[current=page]:text-base-content!",
                 isActive ? "border-current" : "border-transparent hover:border-base-content/50",
               )}

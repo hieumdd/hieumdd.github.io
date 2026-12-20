@@ -9,7 +9,7 @@ type WorkCardProps = { work: WorkMeta; heading?: "h2" | "h3" };
 
 export const WorkCard = ({ work, heading: Heading = "h3" }: WorkCardProps) => {
   return (
-    <Link href={`/works/${work.slug}/`} className="card h-full bg-base-100 card-border shadow-sm hover:border-primary hover:shadow-md">
+    <Link href={`/works/${work.slug}/`} className="card h-full bg-base-100 shadow-sm card-border hover:border-primary hover:shadow-md">
       <figure className="relative aspect-video border-b border-base-300 bg-base-200">
         <Image src={work.thumbnail} alt="" fill className="object-cover" />
       </figure>

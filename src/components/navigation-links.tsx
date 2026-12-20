@@ -1,5 +1,6 @@
 "use client";
 
+import { cx } from "class-variance-authority";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,7 +18,7 @@ export const NavigationLinks = () => {
         const isActive = `${pathname}/`.startsWith(href);
         return (
           <li key={href}>
-            <Link href={href} aria-current={isActive ? "page" : undefined} className={`font-semibold ${isActive ? "menu-active" : ""}`}>
+            <Link href={href} aria-current={isActive ? "page" : undefined} className={cx("font-semibold", isActive && "menu-active")}>
               {label}
             </Link>
           </li>

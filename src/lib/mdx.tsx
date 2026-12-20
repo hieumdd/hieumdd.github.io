@@ -1,5 +1,6 @@
 import * as runtime from "react/jsx-runtime";
 import { evaluate } from "@mdx-js/mdx";
+import { cva } from "class-variance-authority";
 import type { Root } from "hast";
 import { toString } from "hast-util-to-string";
 import type { MDXComponents } from "mdx/types";
@@ -82,24 +83,22 @@ const Metrics = ({ items }: { items: { value: string; label: string }[] }) => {
   );
 };
 
-const calloutStyles = {
-  info: { label: "Note", alert: "alert-info" },
-  tip: { label: "Tip", alert: "alert-success" },
-  warning: { label: "Warning", alert: "alert-warning" },
-};
+const callout = cva("my-6 alert alert-soft text-base-content", {
+  variants: { type: { info: "alert-info", tip: "alert-success", warning: "alert-warning" } },
+});
+
+const calloutLabels = { info: "Note", tip: "Tip", warning: "Warning" };
 
 type CalloutProps = PropsWithChildren<{
-  type?: keyof typeof calloutStyles;
+  type?: keyof typeof calloutLabels;
   title?: string;
 }>;
 
 const Callout = ({ type = "info", title, children }: CalloutProps) => {
-  const style = calloutStyles[type];
-
   return (
-    <aside className={`my-6 alert alert-soft text-base-content ${style.alert}`}>
+    <aside className={callout({ type })}>
       <div>
-        <div className="font-medium">{title ?? style.label}</div>
+        <div className="font-medium">{title ?? calloutLabels[type]}</div>
         <div className="mt-1 *:first:mt-0 *:last:mb-0">{children}</div>
       </div>
     </aside>

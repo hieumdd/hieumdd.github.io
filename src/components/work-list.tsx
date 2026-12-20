@@ -1,5 +1,6 @@
 "use client";
 
+import { cx } from "class-variance-authority";
 import Link from "next/link";
 import { useState } from "react";
 import { type Category, categories } from "../lib/categories";
@@ -38,7 +39,13 @@ export const WorkList = ({ works }: { works: WorkMeta[] }) => {
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">Filter by category</legend>
         {filters.map((name) => (
-          <button key={name} type="button" aria-pressed={name === filter} onClick={() => setFilter(name)} className={`btn btn-sm ${name === filter ? "btn-neutral" : "btn-ghost"}`}>
+          <button
+            key={name}
+            type="button"
+            aria-pressed={name === filter}
+            onClick={() => setFilter(name)}
+            className={cx("btn btn-sm", name === filter ? "btn-neutral" : "btn-ghost")}
+          >
             {name}
           </button>
         ))}

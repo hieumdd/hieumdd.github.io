@@ -1,4 +1,5 @@
 import { GoogleTagManager } from "@next/third-parties/google";
+import { cx } from "class-variance-authority";
 import type { Metadata } from "next";
 import { Quicksand, Roboto_Mono } from "next/font/google";
 import Image from "next/image";
@@ -31,12 +32,12 @@ export const metadata: Metadata = {
 };
 
 const Container = ({ as: Tag = "div", className = "", children }: PropsWithChildren<{ as?: "div" | "header" | "footer"; className?: string }>) => {
-  return <Tag className={`mx-auto max-w-5xl px-6 ${className}`}>{children}</Tag>;
+  return <Tag className={cx("mx-auto max-w-5xl px-6", className)}>{children}</Tag>;
 };
 
 const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
-    <html lang="en" className={`${quicksand.variable} ${robotoMono.variable}`}>
+    <html lang="en" className={cx(quicksand.variable, robotoMono.variable)}>
       <body className="flex min-h-screen flex-col bg-base-200 font-normal text-base-content antialiased">
         <Container as="header" className="navbar justify-between border-b border-base-300">
           <Link href="/">

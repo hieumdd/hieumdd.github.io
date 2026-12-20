@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Purpose
 
-Personal portfolio: a short introduction, an About page, and a catalog of MDX case studies ("works"). Next.js 16 App Router, React 19, TypeScript 7, Tailwind CSS 4, daisyUI 5. Static export to GitHub Pages under `/hieumdd`.
+Personal portfolio: a short introduction, an About page, and a catalog of MDX case studies ("works"). Next.js 16 App Router, React 19, TypeScript 7, Tailwind CSS 4, daisyUI 5. Static export to GitHub Pages at the root of `hieumdd.github.io`.
 
 ## CI
 

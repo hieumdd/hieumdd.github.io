@@ -4,6 +4,7 @@ import { cva } from "class-variance-authority";
 import type { Root } from "hast";
 import { toString } from "hast-util-to-string";
 import type { MDXComponents } from "mdx/types";
+import NextImage from "next/image";
 import Link from "next/link";
 import type { ComponentProps, PropsWithChildren } from "react";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
@@ -25,23 +26,15 @@ const prettyCodeOptions: PrettyCodeOptions = {
   defaultLang: "plaintext",
 };
 
-const Anchor = ({ href = "", children, ...props }: ComponentProps<"a">) => {
-  return href.startsWith("/") ? (
-    <Link href={href} {...props}>
-      {children}
-    </Link>
-  ) : (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  );
+const Anchor = ({ href = "", ...props }: ComponentProps<"a">) => {
+  return <Link href={href} {...props} />;
 };
 
-const Image = ({ src, alt = "", ...props }: ComponentProps<"img">) => {
-  return (
-    // oxlint-disable-next-line nextjs/no-img-element -- static export has no image optimizer
-    <img src={typeof src === "string" ? asset(src) : src} alt={alt} loading="lazy" {...props} />
-  );
+const Image = ({ src, alt = "", title }: ComponentProps<"img">) => {
+  if (typeof src !== "string") {
+    return null;
+  }
+  return <NextImage src={asset(src)} alt={alt} title={title} width={0} height={0} sizes="100vw" className="h-auto w-auto max-w-full" />;
 };
 
 const Table = (props: ComponentProps<"table">) => {
@@ -63,8 +56,14 @@ type FigureProps = {
 const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
   return (
     <figure>
-      {/* oxlint-disable-next-line nextjs/no-img-element -- static export has no image optimizer */}
-      <img src={asset(src)} alt={alt ?? caption ?? ""} width={width} height={height} loading="lazy" className="mx-auto rounded-lg border border-base-300" />
+      <NextImage
+        src={asset(src)}
+        alt={alt ?? caption ?? ""}
+        width={width ?? 0}
+        height={height ?? 0}
+        sizes="(min-width: 1024px) 768px, 100vw"
+        className="mx-auto h-auto w-auto max-w-full rounded-lg border border-base-300"
+      />
       {caption && <figcaption className="text-center">{caption}</figcaption>}
     </figure>
   );

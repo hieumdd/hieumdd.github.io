@@ -10,7 +10,7 @@ Personal portfolio: a short introduction, an About page, and a catalog of MDX ca
 
 ## CI
 
-`.github/workflows/gh-pages.yaml` runs on every push to `master`: `npm run lint`, `format:check`, `test`, `build`, `check:export`. It then deploys `out/`, so merging to `master` publishes the site.
+`.github/workflows/gh-pages.yaml` runs on every push to `master`: `npm run lint`, `format:check`, `test`, `build`. It then deploys `out/`, so merging to `master` publishes the site.
 
 ## Code structure
 
@@ -21,5 +21,4 @@ Personal portfolio: a short introduction, an About page, and a catalog of MDX ca
 - `src/lib/seo.ts`: per-page canonical and Open Graph metadata (`pageMetadata`), and the person behind the JSON-LD rendered with `next-seo`.
 - `src/lib/site.ts`: site constants, and `asset()`, which adds the base path to any string path into `public/`.
 - `content/works/`: case studies. `kitchen-sink.mdx` is a draft that exercises every element.
-- `scripts/check-export.mjs`: checks `out/` for broken links and assets and for leaked drafts.
 - `lint/plugin.mjs`: local oxlint rules.

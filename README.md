@@ -12,17 +12,14 @@ npm install
 npm run dev
 ```
 
-| Command                | What it does                                         |
-| ---------------------- | ---------------------------------------------------- |
-| `npm run build`        | Export the site to `out/`, without drafts            |
-| `npm run build:drafts` | Same, with drafts, to check them as exported pages   |
-| `npm run check:export` | Find broken links, missing assets, and leaked drafts |
-| `npm run lint`         | Oxlint                                               |
-| `npm run format`       | Prettier; `format:check` only reports                |
-| `npm run typecheck`    | TypeScript                                           |
-| `npm test`             | Vitest                                               |
-
-To run `check:export` after `build:drafts`, set `SHOW_DRAFTS=1`.
+| Command                | What it does                                       |
+| ---------------------- | -------------------------------------------------- |
+| `npm run build`        | Export the site to `out/`, without drafts          |
+| `npm run build:drafts` | Same, with drafts, to check them as exported pages |
+| `npm run lint`         | Oxlint                                             |
+| `npm run format`       | Prettier; `format:check` only reports              |
+| `npm run typecheck`    | TypeScript                                         |
+| `npm test`             | Vitest                                             |
 
 ## Add a case study
 

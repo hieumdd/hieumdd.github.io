@@ -75,11 +75,11 @@
 }
 
 .prose [data-rehype-pretty-code-figure] {
-  @apply my-6;
+  @apply my-6 overflow-hidden rounded-lg border border-base-300 bg-base-100;
 }
 
 .prose [data-rehype-pretty-code-title] {
-  @apply mt-0 mb-2 font-mono text-sm text-muted;
+  @apply m-0 border-b border-base-300 bg-base-300/40 px-4 py-2 font-mono text-sm text-muted;
 }
 
 .prose pre {

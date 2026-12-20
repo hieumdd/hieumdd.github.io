@@ -40,7 +40,7 @@ const Image = ({ src, alt = "", title }: ComponentProps<"img">) => {
 const Table = (props: ComponentProps<"table">) => {
   return (
     <div className="my-6 overflow-x-auto">
-      <table className="my-0" {...props} />
+      <table className="my-0 bg-base-100 *:*:*:min-w-32" {...props} />
     </div>
   );
 };
@@ -56,7 +56,7 @@ type FigureProps = {
 const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
   return (
     <figure>
-      <NextImage src={src} alt={alt ?? caption ?? ""} width={width ?? 0} height={height ?? 0} className="mx-auto h-auto w-auto max-w-full rounded-lg border border-base-300" />
+      <NextImage src={src} alt={alt ?? caption ?? ""} width={width ?? 0} height={height ?? 0} className="mx-auto h-auto w-auto max-w-full rounded-lg border border-base-300 bg-base-100" />
       {caption && <figcaption className="text-center">{caption}</figcaption>}
     </figure>
   );
@@ -64,7 +64,7 @@ const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
 
 const Metrics = ({ items }: { items: { value: string; label: string }[] }) => {
   return (
-    <dl className="not-prose stats my-8 w-full stats-vertical border border-base-300 sm:stats-horizontal">
+    <dl className="not-prose stats my-8 w-full stats-vertical border border-base-300 bg-base-100 sm:stats-horizontal">
       {items.map(({ value, label }) => (
         <div key={label} className="stat">
           <dt className="stat-title">{label}</dt>

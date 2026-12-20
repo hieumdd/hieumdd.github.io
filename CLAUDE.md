@@ -10,7 +10,7 @@ Personal portfolio: a short introduction, an About page, and a catalog of MDX ca
 
 ## CI
 
-`.github/workflows/gh-pages.yaml` runs on every push to `master`: `npm run lint`, `format:check`, `test`, `build`. It then deploys `out/`, so merging to `master` publishes the site.
+`.github/workflows/release-gh-pages.yaml` runs on every push to `master`: `npm run lint`, `format:check`, `test`, `build`. It then deploys `out/`, so merging to `master` publishes the site.
 
 ## Code structure
 

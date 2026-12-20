@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 10 5 0 10z" fill="#0d0d0d" />
+    </marker>
+  </defs>
+  <rect width="1200" height="675" fill="#f5f5f5" />
+  <g fill="#ffffff" stroke="#666666" stroke-width="3">
+    <rect x="90" y="150" width="200" height="90" rx="16" />
+    <rect x="90" y="292" width="200" height="90" rx="16" />
+    <rect x="90" y="434" width="200" height="90" rx="16" />
+  </g>
+  <g fill="#0d0d0d">
+    <rect x="120" y="180" width="80" height="12" rx="6" />
+    <rect x="120" y="322" width="110" height="12" rx="6" />
+    <rect x="120" y="464" width="60" height="12" rx="6" />
+  </g>
+  <g stroke="#0d0d0d" stroke-width="4" fill="none" marker-end="url(#arrow)">
+    <path d="M290 337H396" />
+  </g>
+  <g stroke="#0d0d0d" stroke-width="4" fill="none">
+    <path d="M290 195H340V479H290" stroke-width="0" />
+    <path d="M290 195H340V337" />
+    <path d="M290 479H340V337" />
+  </g>
+  <rect x="400" y="200" width="360" height="275" rx="16" fill="#0d0d0d" />
+  <g fill="#ffffff">
+    <rect x="440" y="250" width="280" height="40" rx="8" />
+    <rect x="440" y="310" width="280" height="40" rx="8" opacity="0.7" />
+    <rect x="440" y="370" width="280" height="40" rx="8" opacity="0.45" />
+  </g>
+  <g stroke="#0d0d0d" stroke-width="4" fill="none" marker-end="url(#arrow)">
+    <path d="M760 337H850" />
+  </g>
+  <g fill="#ffffff" stroke="#666666" stroke-width="3">
+    <rect x="860" y="400" width="60" height="90" rx="8" />
+    <rect x="940" y="320" width="60" height="170" rx="8" />
+    <rect x="1020" y="230" width="60" height="260" rx="8" />
+  </g>
+  <path d="M860 520H1080" stroke="#666666" stroke-width="4" />
+</svg>

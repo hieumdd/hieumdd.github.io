@@ -64,7 +64,7 @@ const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
   return (
     <figure>
       {/* oxlint-disable-next-line nextjs/no-img-element -- static export has no image optimizer */}
-      <img src={asset(src)} alt={alt ?? caption ?? ""} width={width} height={height} loading="lazy" className="mx-auto h-auto max-w-full rounded-lg border border-base-300" />
+      <img src={asset(src)} alt={alt ?? caption ?? ""} width={width} height={height} loading="lazy" className="mx-auto rounded-lg border border-base-300" />
       {caption && <figcaption className="text-center">{caption}</figcaption>}
     </figure>
   );

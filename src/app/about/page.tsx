@@ -38,7 +38,7 @@ const WhatIDoSection = () => {
       <SectionHeader title="What I do" />
       <ul className="grid gap-4 sm:grid-cols-2">
         {areas.map(({ title, description }) => (
-          <li key={title} className="card card-body gap-1 border-base-100 bg-base-100 p-5 card-border">
+          <li key={title} className="card card-body bg-base-100">
             <h3 className="card-title text-base">{title}</h3>
             <p className="leading-relaxed text-muted">{description}</p>
           </li>
@@ -60,10 +60,10 @@ const HowIWorkSection = () => {
   return (
     <Section>
       <SectionHeader title="How I work" />
-      <ul className="space-y-3 leading-relaxed">
+      <ul className="space-y-2 leading-relaxed">
         {principles.map(({ title, description }) => (
           <li key={title}>
-            <strong className="font-semibold">{title}</strong> {description}
+            <strong>{title}</strong> {description}
           </li>
         ))}
       </ul>
@@ -97,7 +97,7 @@ const GetInTouchSection = () => {
 
 const AboutPage = () => {
   return (
-    <Main className="max-w-3xl space-y-12 py-12 md:py-16">
+    <Main>
       <IntroSection />
       <WhatIDoSection />
       <HowIWorkSection />

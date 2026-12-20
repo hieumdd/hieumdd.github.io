@@ -85,7 +85,7 @@ export const WorkList = ({ works, domains, technologies }: WorkListProps) => {
           }}
         />
       </div>
-      <div ref={listRef} aria-live="polite" className="scroll-mt-8 space-y-6">
+      <div ref={listRef} aria-live="polite" className="scroll-mt-8 space-y-4">
         {pageWorks.length > 0 ? (
           <ul className="grid gap-4 md:grid-cols-2">
             {pageWorks.map((work) => (

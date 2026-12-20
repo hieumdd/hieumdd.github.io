@@ -6,10 +6,12 @@ export const metadata: Metadata = { title: "Page not found" };
 
 const NotFound = () => {
   return (
-    <Main className="space-y-4 py-16 md:py-24">
-      <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
-      <p className="leading-relaxed">This page doesn't exist or has moved.</p>
-      <p className="flex gap-6">
+    <Main>
+      <header className="space-y-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
+        <p className="leading-relaxed">This page doesn't exist or has moved.</p>
+      </header>
+      <p className="flex gap-4">
         <Link href="/" className="link link-primary">
           Home
         </Link>

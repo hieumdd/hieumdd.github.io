@@ -16,7 +16,7 @@ const WorksPage = () => {
   const { domains, technologies } = getWorkTags(works);
 
   return (
-    <Main className="space-y-8 py-12 md:py-16">
+    <Main>
       <h1 className="text-3xl font-semibold tracking-tight">Works</h1>
       <WorkList works={works} domains={domains} technologies={technologies} />
     </Main>

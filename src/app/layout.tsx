@@ -38,17 +38,17 @@ const Container = ({ as: Tag = "div", className = "", children }: PropsWithChild
 const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <html lang="en" className={cx(quicksand.variable, robotoMono.variable)}>
-      <body className="flex min-h-screen flex-col bg-base-200 font-normal text-base-content antialiased">
+      <body className="flex min-h-screen flex-col bg-base-200 font-normal antialiased">
         <Container as="header" className="navbar justify-between border-b border-base-300">
           <Link href="/">
-            <Image src={asset("/icon.svg")} width={40} height={40} alt={`${site.name}, home`} loading="eager" className="size-10" />
+            <Image src={asset("/icon.svg")} width={40} height={40} alt={`${site.name}, home`} loading="eager" />
           </Link>
           <nav aria-label="Main">
             <NavigationLinks />
           </nav>
         </Container>
         {children}
-        <Container as="footer" className="footer items-center justify-between gap-y-2 border-t border-base-300 py-8 text-muted sm:footer-horizontal">
+        <Container as="footer" className="footer footer-horizontal items-center justify-between border-t border-base-300 py-8 text-muted">
           <p>
             © {buildYear} {site.name}
           </p>

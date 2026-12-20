@@ -13,7 +13,7 @@ export const metadata: Metadata = { alternates: { canonical: `${site.url}/` } };
 
 const HeroSection = () => {
   return (
-    <header className="space-y-6">
+    <header className="space-y-4">
       <div className="flex items-center justify-between gap-4">
         <hgroup className="space-y-1">
           <p className="text-lg">Hi, I'm {site.name}.</p>
@@ -21,7 +21,7 @@ const HeroSection = () => {
         </hgroup>
         <HeroLottie className="aspect-4/3 w-24 shrink-0 grayscale transition-[filter] duration-300 sm:w-40 md:w-80 md:hover:grayscale-0" />
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
         <Link href="/works/" className="btn btn-primary">
           Explore my work <span aria-hidden="true">→</span>
         </Link>
@@ -69,7 +69,7 @@ const AboutSection = () => {
 
 const HomePage = () => {
   return (
-    <Main className="space-y-12 py-4">
+    <Main>
       <HeroSection />
       <FeaturedWorksSection />
       <AboutSection />

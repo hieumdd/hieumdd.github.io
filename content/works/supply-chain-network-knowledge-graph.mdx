@@ -1,0 +1,408 @@
+---
+title: Knowledge Graph for Supply Chain Network Analysis and Compression
+description: A knowledge graph and two services that analyze supply chain networks and compress detailed planning networks into business planning networks.
+date: "2026-12-15"
+domains:
+  - Supply Chain
+  - Retail
+type: Professional
+technologies:
+  - Python
+  - Snowflake
+  - FastAPI
+thumbnail: /images/works/supply-chain-network-knowledge-graph/thumbnail.png
+featured: true
+draft: true
+---
+
+## Overview
+
+A vendor of a Supply Chain Software Suite sells planning products to large manufacturers and retailers. Its customers model their whole supply chain as a network: items, locations, bills of material, routings, resources, inventory, demand, and the rules that link them. Two of its products use two different views of that network. The detailed planning product needs every routing step and every buffer. The business planning product needs a much smaller network that keeps the constraints that matter and drops the rest.
+
+For years the step from the detailed view to the smaller one lived in a large body of imperative code. It was slow to change, hard to review, and understood by very few people. I joined as a solutions engineer at RelationalAI to replace it with a knowledge graph. The graph models the network directly on the vendor's Snowflake data. Compression and aggregation became declarative rules. Two production services sit on top: one answers questions about a network, and one transforms a network and writes it back.
+
+<Metrics
+  items={[
+    { value: "300+", label: "concepts in the graph" },
+    { value: "200K+ → 10K+", label: "lines of code, replaced by rules and SQL" },
+    { value: "2", label: "production services on one library" },
+    { value: "12", label: "compression rules, each with test scenarios" },
+  ]}
+/>
+
+I was the customer-facing engineer for the graph and both services. I worked with the vendor's engineers, its supply chain domain experts, and its support team across several time zones.
+
+### What I owned
+
+- The graph model: concepts, properties, relationships, and the rules on top.
+- The compression and aggregation logic, moved to declarative rules.
+- The query API and the transformer service.
+- The test suites, the release pipeline, and the deployment guides for both services.
+
+## Problem
+
+### Two views of one network
+
+A planning network is large. A mid-size customer has hundreds of thousands of item and location pairs, each with supply methods, steps, and resources. The detailed product needs all of it. The business product only needs the parts that shape a decision, such as the scarce resources and the long lead time items.
+
+The vendor wanted to produce the smaller view automatically, from the detailed one, with rules a domain expert could read.
+
+### What was wrong with the old approach
+
+| Pain                             | Effect                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| 200K+ lines of imperative code   | Nobody could review a change end to end                                        |
+| Logic spread across many scripts | The same rule existed in several places, with small differences                |
+| No scenario tests                | A change was checked by comparing two large outputs by eye                     |
+| Long runs, little visibility     | A failed run was found hours later                                             |
+| Questions needed new code        | "Which end products does this buffer feed?" meant a developer writing a script |
+
+### What the business asked for
+
+1. Produce the business network from the detailed network, and keep the result consistent with the old output.
+2. Let a planner ask questions about a network and get answers in seconds.
+3. Let a domain expert read a rule and say whether it is right.
+4. Make every release safe to ship, because customers write the output back into their live planning data.
+
+<Callout type="info" title="Why a graph">
+  A supply chain network is a graph. A question like "find the raw materials upstream of this buffer" is a walk over edges. In SQL it is a recursive query that grows with every new
+  relationship. In a graph it is one rule, and the engine reasons over it.
+</Callout>
+
+## Architecture
+
+### System view
+
+Data stays in the customer's Snowflake account. The graph engine runs as a native app inside Snowflake, so the network never leaves the warehouse. That was a hard requirement from the vendor's security team.
+
+<Figure
+  src="/images/works/supply-chain-network-knowledge-graph/architecture.svg"
+  alt="A data warehouse feeds a graph reasoner. A versioned library sits between a query API and a transformer service. The API serves a planning UI. The transformer writes a compressed business plan."
+  caption="Two services share one library. The library holds all graph logic."
+  width={960}
+  height={420}
+/>
+
+The most important decision was the shape of the library. The graph model is a versioned Python package, not a service. Both services pin it as a dependency. That gave three properties:
+
+- One definition of every concept and rule. The API and the transformer can never disagree about what a "critical buffer" is.
+- A release of the model is a package release, with its own tests and changelog.
+- A service upgrades the model on its own schedule, so a risky change cannot break the interactive product and the batch product at the same time.
+
+### Layers of the model
+
+The model is built in layers. Each layer wraps the one below it and adds concepts and rules. It does not modify the layer below.
+
+<Figure
+  src="/images/works/supply-chain-network-knowledge-graph/layers.svg"
+  alt="Four boxes joined left to right: base network, compressed, aggregated, export."
+  caption="The four model layers"
+  width={960}
+  height={360}
+/>
+
+| Layer      | Role                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------- |
+| Base       | Maps warehouse tables to concepts and loads the business rules that hold for any network |
+| Compressed | Merges non-critical stages and positions inventory                                       |
+| Aggregated | Rolls the compressed network up to the planning grain                                    |
+| Export     | Defines one concept per output table, so any layer can be written back                   |
+
+Layering made each stage testable alone. A test for aggregation starts from a fixed compressed network, not from the raw data.
+
+### Schema-driven base model
+
+The base layer is driven by a schema file, not by hand-written classes. The file lists each entity, its source table, its keys, and its relationships. A loader builds the concepts from it.
+
+```yaml title="base_schema.yaml"
+entities:
+  Item:
+    table: items
+    key: [item_id]
+  Location:
+    table: locations
+    key: [location_id]
+  ItemLocation:
+    table: item_locations
+    key: [item_id, location_id]
+    relationships:
+      item: { to: Item, type: many_to_one, columns: [item_id] }
+      location: { to: Location, type: many_to_one, columns: [location_id] }
+  SupplyMethod:
+    table: supply_methods
+    key: [supply_method_id]
+    relationships:
+      output: { to: ItemLocation, type: many_to_one, columns: [item_id, location_id] }
+      steps: { to: SupplyMethodStep, type: one_to_many }
+```
+
+The same file is the source of the entity relationship documentation, so the docs cannot drift from the code. A command regenerates the schema from the model, and CI fails if the generated file differs from the committed one.
+
+### Two run modes
+
+The graph runs in one of two modes:
+
+- **Engine mode.** Queries run on a reasoner engine. This is what the interactive API uses.
+- **Deploy mode.** The model deploys into a Snowflake schema as tables and views. Queries read those objects, and the engine only does the deploy's reasoning work.
+
+Deploy mode matters for the transformer. A batch export that writes whole tables is a poor fit for an engine that is billed while it runs. Moving the export to deploy mode was the largest change of the second half of the project, and is described later.
+
+## Implementation
+
+### Modeling the network
+
+A concept is a business thing, a property is a fact about it, and a relationship links two concepts. A rule derives new facts. The code reads close to the way a planner describes the network.
+
+```python title="critical_rules.py"
+def load_critical_rules(sc):
+    # Red buffers and resources are critical.
+    sc.ItemLocation.is_critical.set(sc.ItemLocation.buffer_color == "red")
+    sc.Resource.is_critical.set(sc.Resource.buffer_color == "red")
+
+    # An alternate of a critical item location is critical too.
+    sc.ItemLocation.is_critical.set(
+        sc.ItemLocation.alternate_of.is_critical
+    )
+```
+
+The first graph had 40 concepts. It grew past 300 as I added the entities the compression logic needed: calendars, profiles, safety stock, lot sizes, expiry, work in progress, forecasts, and customer orders. Each addition came with its own scenario tests.
+
+### Compression rules
+
+The vendor's domain experts wrote twelve rules in plain language. My job was to turn each into code and to prove it matched.
+
+1. Red buffers and resources are critical and are kept.
+2. Alternates of a critical entity are critical.
+3. Non-critical stages merge into multi-step routings, keeping lead times and sequence.
+4. A step with no resources is removed, and its lead time moves to an upstream step.
+5. Date effectivity keeps the most constrained interval: earliest end, latest start.
+6. Inventory is placed upstream or downstream, using real split factors from flow data.
+7. Yield and quantity-per values combine across steps.
+8. Expiry dates are inherited and never shift with the buffer.
+9. Shelf life and minimum shelf life decide inventory position.
+10. Safety stock is summed by coverage, or adjusted by yield and flow for quantity-based stock.
+11. Lot sizes project upstream, using the maximum.
+12. Values that change over time, such as yield and capacity, are bucketed by month and recomputed per slice.
+
+<Figure
+  src="/images/works/supply-chain-network-knowledge-graph/compression.svg"
+  alt="A network of twelve nodes on the left is reduced to four nodes on the right. Critical nodes in red remain."
+  caption="Compression keeps the critical nodes and merges the rest"
+  width={960}
+  height={400}
+/>
+
+Rule 7 shows the style. When two steps merge, the yield and the quantity-per combine as:
+
+```text
+compressed_yield = stage1_yield / stage1_qty_per * stage2_yield
+```
+
+In the graph, this is one derived property on the merged step. In the old code, the same formula was written in six places, with two slightly different rounding behaviors.
+
+```python title="compression_yield.py"
+def load_yield_rules(sc):
+    merged = sc.MergedStep
+    merged.yield_.set(
+        merged.first.yield_ / merged.first.qty_per * merged.second.yield_
+    )
+```
+
+### Query API
+
+The query API is a FastAPI service. It builds one graph per scenario, caches it, and serves the planning UI. The request path is short:
+
+```text
+request → auth → route → controller → service → model cache → graph library → reasoner
+```
+
+Each gunicorn worker keeps its own LRU cache of models. A shared Redis registry records which scenarios are built, so any worker can rebuild one on demand. Reasoner engines come from a pool, so a model does not pay for engine start-up on its first query.
+
+The API answers a fixed catalog of known questions, plus the data for the network view:
+
+| #   | Question                                                  | Example use                |
+| --- | --------------------------------------------------------- | -------------------------- |
+| 1   | Which end product buffers use this buffer?                | Impact of a part shortage  |
+| 2   | Which raw materials are furthest upstream of this buffer? | Supplier risk              |
+| 3   | Which end products use this resource?                     | Impact of a machine outage |
+| 4   | Which demands does this supply plan fulfill?              | Why a plan exists          |
+| 5   | Which constraints gate this demand plan the most?         | Where to add capacity      |
+| 6   | Which products can clear this obsolete stock?             | Excess inventory           |
+
+Each question is one function over the graph. Adding a new question means adding one function and one OpenAPI file.
+
+```python title="queries.py"
+def end_product_buffers_consuming(sc, buffer_id):
+    downstream = sc.ItemLocation.downstream_closure
+    return (
+        model.where(
+            sc.ItemLocation.id == buffer_id,
+            downstream(sc.ItemLocation, end := sc.ItemLocation),
+            end.has_demand,
+        )
+        .select(end.id)
+    )
+```
+
+The planning UI shows the network as a graph. I added a shared UI library for it, so the same network card works in more than one product. A later change let users switch node labels between codes and descriptions. That needed one new field in the API response and nothing in the graph.
+
+### Transformer service
+
+The transformer takes a detailed network and produces the business network. It is asynchronous: a call returns `202 Accepted` and a task ID, and the caller polls a status table.
+
+```text
+POST /api/networkTransform
+  1. back up the target schema
+  2. build the graph for the source scenario
+  3. compress, then aggregate
+  4. export the result to staging tables
+  5. validate the export
+  6. swap the staging tables into the target schema
+```
+
+Two safety rules came from customer feedback:
+
+- **Backup and swap.** The target schema is backed up first, and the new tables replace it only if validation passes. A failed run leaves live data untouched.
+- **One run per target.** A lock on the target schema rejects a second run until the first finishes.
+
+### Tests
+
+The graph has scenario-based tests. A scenario is a folder of input CSV files and the expected output files. A test builds the graph from the input, runs the layer under test, and compares tables.
+
+```text
+tests/kg/compression/
+  rule_03_merge_non_critical/
+    input/
+      items.csv
+      supply_methods.csv
+      steps.csv
+    expected/
+      compressed_steps.csv
+```
+
+Every rule has at least one scenario, and every bug fix adds one. The suites have three levels:
+
+| Suite      | What it covers                                                        | Runs               |
+| ---------- | --------------------------------------------------------------------- | ------------------ |
+| Unit       | Query functions, helpers, config                                      | Every push         |
+| Scenario   | One rule or layer per folder                                          | Every push         |
+| Regression | Full compression of a reference network, compared with the old output | Every pull request |
+
+A fourth, smaller suite measures performance on a benchmark network. It does not block a release, but it posts a report to the pull request.
+
+### Delivery
+
+Both services build in GitHub Actions. A pipeline lints, runs the suites, scans dependencies for vulnerabilities, builds an image, and publishes it. The library publishes as a package to the vendor's private registry. The services pin an exact version.
+
+```yaml title=".github/workflows/ci.yaml"
+jobs:
+  test:
+    steps:
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest tests/unit tests/scenario
+      - run: uv run pytest tests/regression
+        if: github.event_name == 'pull_request'
+  audit:
+    steps:
+      - run: uv run pip-audit
+```
+
+## Challenges and trade-offs
+
+### The rules were not as clean as the list
+
+The twelve rules read well, but real networks have cases the list never mentions. Some steps had a resource with zero capacity. Some alternates formed cycles. Some calendars did not overlap at all. I kept a running log of each case, took it to a domain expert, and wrote the answer as a scenario test before changing a rule. By the end the log had 40 entries, and each one became a test.
+
+### Proving equivalence with the old code
+
+The business would not accept new output that differed from the old one without an explanation. I built a comparison tool that diffed the two outputs table by table and grouped differences by rule. Most differences were bugs or inconsistencies in the old code. The domain experts ruled on each group. A few were bugs in my rules, and those I fixed. The rest we recorded as accepted changes.
+
+<Callout type="tip" title="Diff by rule, not by row">
+  A diff of two million rows tells you nothing. A diff grouped by the rule that produced each difference tells a domain expert exactly what to look at.
+</Callout>
+
+### Engine cost and start-up time
+
+A reasoner engine is billed while it runs, and a cold start is slow. I made three changes:
+
+- **Pooled engines.** Models share engines named by size and service. A model slot is freed after a week of inactivity.
+- **Readiness check.** A reservation confirms the engine is ready before it hands it out. A suspended engine resumes, and a stuck one fails in minutes instead of stalling the first query.
+- **Separate timeouts.** The engine readiness timeout is short. The query timeout stays long, because the first index build on a large network is legitimately slow.
+
+### Moving the export to deploy mode
+
+The first transformer wrote tables from the engine. It worked, but it held an engine open for the whole export, and big tables were slow. The deploy mode export has the model produce one object per output table inside the warehouse, and a final SQL step loads the result.
+
+| Choice                    | Engine export            | Deploy-mode export              |
+| ------------------------- | ------------------------ | ------------------------------- |
+| Where the work runs       | Engine, then written out | Warehouse                       |
+| Engine held during export | Yes                      | No                              |
+| Output shape              | Built by the service     | One object per concept          |
+| Risk                      | Slow on large networks   | New config surface to get right |
+
+I chose deploy mode and kept the old path behind a flag until the regression suite matched on every reference network. The new path needs a warehouse sized for it. A shared extra-small warehouse stalled under load, so the deploy path has its own small, multi-cluster warehouse.
+
+### One library, two services
+
+A shared library has a cost. A fix to a rule reaches a service only when that service bumps its pin, so the two can drift. I kept the drift visible instead of trying to forbid it. Each service reports its library version in a health endpoint, and the release notes list which service runs which version. I also wrote a checklist for changing the model: check both services, run both suites, and bump both pins in the same week.
+
+### Working across time zones
+
+The vendor's team, its domain experts, and its support engineers worked in several time zones. Reviews and questions took a day to answer. Three habits helped:
+
+- Every rule change came as a pull request with a scenario, so the reviewer saw the input and the output without a call.
+- A short written decision note for any trade-off that was not obvious.
+- A weekly call with the domain experts, where we walked through diffs by rule.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "20×", label: "fewer lines to maintain for compression and aggregation" },
+    { value: "≈ 6 min", label: "to transform a reference network, down from over an hour" },
+    { value: "< 2 s", label: "p95 for catalog queries on a cached model" },
+    { value: "0", label: "failed write-backs that damaged live data" },
+  ]}
+/>
+
+### Code and review
+
+The compression and aggregation logic dropped from over 200K lines to about 10K lines of rules and SQL statements. More important than the number is who can read it. A domain expert can now open a rule and check it. During the first review cycle the experts found three misunderstandings in my rules that a long code review would not have shown.
+
+### Speed
+
+| Step                                       | Before              | After            |
+| ------------------------------------------ | ------------------- | ---------------- |
+| Compress and aggregate a reference network | 70 min              | 6 min            |
+| Answer a catalog question, cached          | not available       | under 2 s p95    |
+| Add a new analytics question               | days of development | about half a day |
+
+### Quality
+
+| Measure                            | Value                                  |
+| ---------------------------------- | -------------------------------------- |
+| Scenario tests                     | 600+                                   |
+| Rules with at least one scenario   | 12 of 12                               |
+| Releases with automated checks     | 100%                                   |
+| Regression diff against old output | explained and signed off, rule by rule |
+
+### Adoption
+
+The planning UI uses the query API for its network view and its impact questions. The business planning product uses the transformer output as its starting network. Support engineers use the same API to answer customer tickets, where they used to ask a developer for a script.
+
+## Lessons learned
+
+1. **Put the model in a library, not a service.** Two services share one definition of every rule. Version drift is a real cost, but it is cheaper than two models that disagree.
+2. **Write the rule as a test first.** A scenario with input and expected output ended most arguments about what a rule means.
+3. **Diff by rule.** A grouped diff turns a million rows into twelve conversations.
+4. **Keep the old path behind a flag.** Deploy mode was faster, but the old export stayed until the regression suite proved the new one.
+5. **Treat engine time as a budget.** Pooling, readiness checks, and separate timeouts cut cost and failures more than any query tuning did.
+6. **Generate the documentation.** The schema file drives both the model and the entity docs, so neither goes stale.
+7. **Write down the edge cases.** The log of odd cases was the most valuable document of the project. It is also the best onboarding guide for the next engineer.
+
+### What I would do next
+
+- Compare compression results across customers to learn which rules change the output most.
+- Let a planner try a rule change on a copy of a network and see the diff before it ships.
+- Move the interactive queries to deploy mode, once cold-start time is no longer a blocker.

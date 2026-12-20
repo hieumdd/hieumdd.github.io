@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" font-family="system-ui, sans-serif" font-size="15">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker></defs>
+<rect width="960" height="420" fill="#ffffff"/>
+<g stroke="#334155" stroke-width="1.5" fill="#f1f5f9">
+<rect x="30" y="160" width="170" height="100" rx="10"/>
+<rect x="290" y="40" width="190" height="90" rx="10" fill="#dbeafe"/>
+<rect x="290" y="290" width="190" height="90" rx="10" fill="#dbeafe"/>
+<rect x="290" y="165" width="190" height="90" rx="10" fill="#fde68a"/>
+<rect x="580" y="165" width="170" height="90" rx="10" fill="#e9d5ff"/>
+<rect x="790" y="40" width="140" height="90" rx="10"/>
+<rect x="790" y="290" width="140" height="90" rx="10"/>
+</g>
+<g fill="#0f172a" text-anchor="middle">
+<text x="115" y="205" font-weight="600">Data warehouse</text><text x="115" y="228" font-size="13">planning tables</text>
+<text x="385" y="80" font-weight="600">Query API</text><text x="385" y="103" font-size="13">interactive, per scenario</text>
+<text x="385" y="330" font-weight="600">Transformer service</text><text x="385" y="353" font-size="13">batch, async</text>
+<text x="385" y="205" font-weight="600">Knowledge graph library</text><text x="385" y="228" font-size="13">versioned Python package</text>
+<text x="665" y="205" font-weight="600">Graph reasoner</text><text x="665" y="228" font-size="13">native app in warehouse</text>
+<text x="860" y="80" font-weight="600">Planning UI</text>
+<text x="860" y="330" font-weight="600">Business plan</text><text x="860" y="353" font-size="13">compressed network</text>
+</g>
+<g stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#a)">
+<path d="M200 210H285"/><path d="M480 210H575"/>
+<path d="M385 165V135"/><path d="M385 255V285"/>
+<path d="M790 85H500" marker-start="none"/><path d="M480 335H785"/>
+<path d="M750 210L860 135" stroke-dasharray="5 4"/>
+</g>
+<text x="385" y="152" font-size="12" fill="#475569" text-anchor="middle">imported by</text>
+<text x="640" y="400" font-size="13" fill="#475569" text-anchor="middle">Both services import the same library; neither contains graph logic.</text>
+</svg>

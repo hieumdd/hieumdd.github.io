@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DraftBadge } from "../../../components/draft-badge";
@@ -42,12 +43,10 @@ export const generateMetadata = async ({ params }: Props): Promise<Metadata> => 
 
 const HeadingList = ({ headings }: { headings: Heading[] }) => {
   return (
-    <ol className="space-y-2 text-sm">
+    <ol className="menu w-full menu-sm p-0">
       {headings.map(({ id, text, level }) => (
-        <li key={id} className={level === 3 ? "pl-4" : undefined}>
-          <a href={`#${id}`} className="text-muted hover:text-base-content">
-            {text}
-          </a>
+        <li key={id} className={level === 3 ? "ps-4" : undefined}>
+          <a href={`#${id}`}>{text}</a>
         </li>
       ))}
     </ol>
@@ -69,7 +68,7 @@ const WorkPage = async ({ params }: Props) => {
     <Main>
       <article className="space-y-8 py-12 md:py-16">
         <header className="max-w-3xl space-y-4">
-          <Link href="/works/" className="inline-block text-sm text-muted hover:text-base-content">
+          <Link href="/works/" className="link text-sm text-muted link-hover">
             <span aria-hidden="true">← </span>All works
           </Link>
           <h1 className="text-3xl font-semibold tracking-tight">{meta.title}</h1>
@@ -84,17 +83,17 @@ const WorkPage = async ({ params }: Props) => {
           </p>
           <dl className="grid gap-x-6 gap-y-2 border-y border-base-300 py-4 text-sm sm:grid-cols-[auto_1fr]">
             {details.map(({ label, value }) => (
-              <div key={label} className="contents">
+              <Fragment key={label}>
                 <dt className="text-muted">{label}</dt>
                 <dd>{value}</dd>
-              </div>
+              </Fragment>
             ))}
           </dl>
         </header>
         {headings.length > 0 && (
-          <details className="rounded-lg border border-base-300 px-5 py-3 lg:hidden">
-            <summary className="cursor-pointer text-sm font-medium">On this page</summary>
-            <nav aria-label="On this page" className="pt-3 pb-1">
+          <details className="collapse-arrow collapse border border-base-300 lg:hidden">
+            <summary className="collapse-title text-sm font-medium">On this page</summary>
+            <nav aria-label="On this page" className="collapse-content">
               <HeadingList headings={headings} />
             </nav>
           </details>

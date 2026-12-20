@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { Main } from "../../components/main";
 import { Section, SectionHeader } from "../../components/section";
-import { ContactsCTA } from "../../components/contacts-cta";
+import { ContactLinks } from "../../components/contact-links";
 import { site } from "../../lib/site";
 
 export const metadata: Metadata = {
@@ -13,16 +13,14 @@ export const metadata: Metadata = {
 
 const IntroSection = () => {
   return (
-    <header className="space-y-4">
+    <header className="space-y-4 text-lg leading-relaxed">
       <h1 className="text-3xl font-semibold tracking-tight">About</h1>
-      <div className="space-y-4 text-lg leading-relaxed">
-        <p>I'm HM, a Data & Software Engineer, with a background in building data platforms, automation systems, and cloud infrastructure.</p>
-        <p>
-          I started my career in business intelligence before moving into data engineering. That experience shaped how I approach engineering: not just building technically sound
-          systems, but understanding the problems they're meant to solve.
-        </p>
-        <p>I enjoy working at the intersection of data, software engineering, and infrastructure.</p>
-      </div>
+      <p>I'm HM, a Data & Software Engineer, with a background in building data platforms, automation systems, and cloud infrastructure.</p>
+      <p>
+        I started my career in business intelligence before moving into data engineering. That experience shaped how I approach engineering: not just building technically sound
+        systems, but understanding the problems they're meant to solve.
+      </p>
+      <p>I enjoy working at the intersection of data, software engineering, and infrastructure.</p>
     </header>
   );
 };
@@ -40,11 +38,9 @@ const WhatIDoSection = () => {
       <SectionHeader title="What I do" />
       <ul className="grid gap-4 sm:grid-cols-2">
         {areas.map(({ title, description }) => (
-          <li key={title} className="card border-base-100 bg-base-100 card-border">
-            <div className="card-body gap-1 p-5">
-              <h3 className="card-title text-base">{title}</h3>
-              <p className="leading-relaxed text-muted">{description}</p>
-            </div>
+          <li key={title} className="card card-body gap-1 border-base-100 bg-base-100 p-5 card-border">
+            <h3 className="card-title text-base">{title}</h3>
+            <p className="leading-relaxed text-muted">{description}</p>
           </li>
         ))}
       </ul>
@@ -67,7 +63,7 @@ const HowIWorkSection = () => {
       <ul className="space-y-3 leading-relaxed">
         {principles.map(({ title, description }) => (
           <li key={title}>
-            <span className="font-semibold">{title}</span> {description}
+            <strong className="font-semibold">{title}</strong> {description}
           </li>
         ))}
       </ul>
@@ -94,7 +90,7 @@ const GetInTouchSection = () => {
       <p className="leading-relaxed">
         I'm always interested in connecting with people working on interesting engineering problems, collaborating on projects, and exploring new opportunities.
       </p>
-      <ContactsCTA />
+      <ContactLinks />
     </Section>
   );
 };

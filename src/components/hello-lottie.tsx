@@ -5,7 +5,7 @@ import { useLottie } from "lottie-react";
 
 type HelloAnimationProps = ComponentPropsWithoutRef<"div">;
 
-export const HelloAnimation = ({ className }: HelloAnimationProps) => {
+export const HeroLottie = ({ className }: HelloAnimationProps) => {
   const lottie = useLottie({
     src: "lotties/hello.json",
     autoplay: true,

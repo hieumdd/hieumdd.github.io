@@ -27,11 +27,7 @@ export const CodeBlock = (props: ComponentProps<"pre">) => {
   return (
     <div className="flex items-start rounded-lg border border-base-300 bg-base-200">
       <pre ref={ref} {...props} />
-      <button
-        type="button"
-        onClick={copy}
-        className="btn m-2 shrink-0 border-base-300 bg-base-200 btn-xs"
-      >
+      <button type="button" onClick={copy} className="btn m-2 shrink-0 border-base-300 btn-xs">
         <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
       </button>
     </div>

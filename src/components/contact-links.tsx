@@ -6,9 +6,9 @@ import { LuCalendar, LuGithub, LuLinkedin, LuMail } from "react-icons/lu";
 import { site } from "../lib/site";
 import { ComponentPropsWithoutRef } from "react";
 
-type ContactsCTAProps = ComponentPropsWithoutRef<"a">;
+type ContactLinksProps = ComponentPropsWithoutRef<"a">;
 
-export const ContactsCTA = ({ className }: ContactsCTAProps) => {
+export const ContactLinks = ({ className }: ContactLinksProps) => {
   const links = [
     { label: "Book a Call", href: site.links.calendly, Icon: LuCalendar },
     { label: "Email", href: site.links.email, Icon: LuMail },

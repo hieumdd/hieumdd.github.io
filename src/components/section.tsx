@@ -16,7 +16,7 @@ export const SectionHeader = ({ title, children }: PropsWithChildren<{ title: st
 
 export const SectionLink = ({ children, ...props }: ComponentProps<typeof Link>) => {
   return (
-    <Link className="text-sm text-primary hover:underline" {...props}>
+    <Link className="link text-sm link-primary link-hover" {...props}>
       {children} <span aria-hidden="true">→</span>
     </Link>
   );

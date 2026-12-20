@@ -6,10 +6,7 @@ import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
 import type { ComponentProps, PropsWithChildren } from "react";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import {
-  type Options as PrettyCodeOptions,
-  rehypePrettyCode,
-} from "rehype-pretty-code";
+import { type Options as PrettyCodeOptions, rehypePrettyCode } from "rehype-pretty-code";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { visit } from "unist-util-visit";
@@ -42,20 +39,15 @@ const Anchor = ({ href = "", children, ...props }: ComponentProps<"a">) => {
 const Image = ({ src, alt = "", ...props }: ComponentProps<"img">) => {
   return (
     // oxlint-disable-next-line nextjs/no-img-element -- static export has no image optimizer
-    <img
-      src={typeof src === "string" ? asset(src) : src}
-      alt={alt}
-      loading="lazy"
-      {...props}
-    />
+    <img src={typeof src === "string" ? asset(src) : src} alt={alt} loading="lazy" {...props} />
   );
 };
 
 const Table = (props: ComponentProps<"table">) => {
   return (
-    <section aria-label="Table" tabIndex={0} className="my-6 overflow-x-auto">
+    <div className="my-6 overflow-x-auto">
       <table className="my-0" {...props} />
-    </section>
+    </div>
   );
 };
 
@@ -71,14 +63,7 @@ const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
   return (
     <figure>
       {/* oxlint-disable-next-line nextjs/no-img-element -- static export has no image optimizer */}
-      <img
-        src={asset(src)}
-        alt={alt ?? caption ?? ""}
-        width={width}
-        height={height}
-        loading="lazy"
-        className="mx-auto h-auto max-w-full rounded-lg border border-base-300"
-      />
+      <img src={asset(src)} alt={alt ?? caption ?? ""} width={width} height={height} loading="lazy" className="mx-auto h-auto max-w-full rounded-lg border border-base-300" />
       {caption && <figcaption className="text-center">{caption}</figcaption>}
     </figure>
   );
@@ -86,14 +71,11 @@ const Figure = ({ src, alt, caption, width, height }: FigureProps) => {
 
 const Metrics = ({ items }: { items: { value: string; label: string }[] }) => {
   return (
-    <dl className="not-prose my-8 grid gap-4 sm:grid-cols-3">
+    <dl className="not-prose stats my-8 w-full stats-vertical border border-base-300 sm:stats-horizontal">
       {items.map(({ value, label }) => (
-        <div
-          key={label}
-          className="flex flex-col-reverse justify-end rounded-lg border border-base-300 p-5"
-        >
-          <dt className="text-sm text-muted">{label}</dt>
-          <dd className="text-2xl font-semibold tracking-tight">{value}</dd>
+        <div key={label} className="stat">
+          <dt className="stat-title">{label}</dt>
+          <dd className="stat-value">{value}</dd>
         </div>
       ))}
     </dl>
@@ -101,9 +83,9 @@ const Metrics = ({ items }: { items: { value: string; label: string }[] }) => {
 };
 
 const calloutStyles = {
-  info: { label: "Note", border: "border-l-info" },
-  tip: { label: "Tip", border: "border-l-success" },
-  warning: { label: "Warning", border: "border-l-warning" },
+  info: { label: "Note", alert: "alert-info" },
+  tip: { label: "Tip", alert: "alert-success" },
+  warning: { label: "Warning", alert: "alert-warning" },
 };
 
 type CalloutProps = PropsWithChildren<{
@@ -115,11 +97,11 @@ const Callout = ({ type = "info", title, children }: CalloutProps) => {
   const style = calloutStyles[type];
 
   return (
-    <aside
-      className={`my-6 rounded-lg border border-l-4 border-base-300 bg-base-200 px-5 py-4 ${style.border}`}
-    >
-      <div className="text-sm font-medium">{title ?? style.label}</div>
-      <div className="mt-1 *:first:mt-0 *:last:mb-0">{children}</div>
+    <aside className={`my-6 alert alert-soft text-base-content ${style.alert}`}>
+      <div>
+        <div className="font-medium">{title ?? style.label}</div>
+        <div className="mt-1 *:first:mt-0 *:last:mb-0">{children}</div>
+      </div>
     </aside>
   );
 };
@@ -141,10 +123,8 @@ export const compileWork = async ({ body, file }: Work) => {
     visit(tree, "element", (node) => {
       const id = node.properties.id;
       if (typeof id !== "string" || id === footnoteLabelId) return;
-      if (node.tagName === "h2")
-        headings.push({ id, text: toString(node), level: 2 });
-      if (node.tagName === "h3")
-        headings.push({ id, text: toString(node), level: 3 });
+      if (node.tagName === "h2") headings.push({ id, text: toString(node), level: 2 });
+      if (node.tagName === "h3") headings.push({ id, text: toString(node), level: 3 });
     });
   };
 
@@ -166,8 +146,7 @@ export const compileWork = async ({ body, file }: Work) => {
               ariaHidden: "true",
               tabIndex: -1,
             },
-            test: (node: { properties: { id?: unknown } }) =>
-              node.properties.id !== footnoteLabelId,
+            test: (node: { properties: { id?: unknown } }) => node.properties.id !== footnoteLabelId,
           },
         ],
         [rehypePrettyCode, prettyCodeOptions],

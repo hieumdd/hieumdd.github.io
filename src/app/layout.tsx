@@ -1,11 +1,12 @@
 import { GoogleTagManager } from "@next/third-parties/google";
 import type { Metadata } from "next";
 import { Quicksand, Roboto_Mono } from "next/font/google";
+import Image from "next/image";
 import Link from "next/link";
 import type { PropsWithChildren } from "react";
 
-import { NavLinks } from "../components/nav-links";
-import { ContactsCTA } from "../components/contacts-cta";
+import { NavigationLinks } from "../components/navigation-links";
+import { ContactLinks } from "../components/contact-links";
 import { site } from "../lib/site";
 import icon from "./icon.svg";
 import "./globals.css";
@@ -24,37 +25,29 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-const Container = ({ children }: PropsWithChildren) => {
-  return <div className="mx-auto w-full max-w-5xl px-6">{children}</div>;
+const Container = ({ as: Tag = "div", className = "", children }: PropsWithChildren<{ as?: "div" | "header" | "footer"; className?: string }>) => {
+  return <Tag className={`mx-auto max-w-5xl px-6 ${className}`}>{children}</Tag>;
 };
 
 const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
     <html lang="en" className={`${quicksand.variable} ${robotoMono.variable}`}>
       <body className="flex min-h-screen flex-col bg-base-200 font-normal text-base-content antialiased">
-        <header className="border-b border-base-300">
-          <Container>
-            <div className="flex h-16 items-center justify-between">
-              <Link href="/">
-                <img src={icon.src} alt={`${site.name}, home`} width={40} height={40} className="size-10" />
-              </Link>
-              <nav aria-label="Main" className="flex items-center gap-6">
-                <NavLinks />
-              </nav>
-            </div>
-          </Container>
-        </header>
+        <Container as="header" className="navbar justify-between border-b border-base-300">
+          <Link href="/">
+            <Image src={icon} alt={`${site.name}, home`} loading="eager" className="size-10" />
+          </Link>
+          <nav aria-label="Main">
+            <NavigationLinks />
+          </nav>
+        </Container>
         {children}
-        <footer className="border-t border-base-300">
-          <Container>
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-8 text-sm text-muted">
-              <p>
-                © {buildYear} {site.name}
-              </p>
-              <ContactsCTA className="btn-sm" />
-            </div>
-          </Container>
-        </footer>
+        <Container as="footer" className="footer items-center justify-between gap-y-2 border-t border-base-300 py-8 text-muted sm:footer-horizontal">
+          <p>
+            © {buildYear} {site.name}
+          </p>
+          <ContactLinks className="btn-sm" />
+        </Container>
         <GoogleTagManager {...site.gtm} />
       </body>
     </html>

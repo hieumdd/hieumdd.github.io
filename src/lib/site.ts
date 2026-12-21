@@ -11,7 +11,7 @@ export const site = {
   },
   gtm: {
     gtmId: "GTM-WVHZ39P",
-    auth: "gkLJjnTuiGjzjTIUJQDSag",
+    auth: process.env.NEXT_PUBLIC_GTM_AUTH,
     preview: process.env.NEXT_PUBLIC_GTM_PREVIEW,
   },
 };

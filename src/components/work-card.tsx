@@ -11,7 +11,7 @@ export const WorkCard = ({ work, heading: Heading = "h3" }: WorkCardProps) => {
   return (
     <Link href={`/works/${work.slug}/`} className="card h-full bg-base-100 shadow-sm card-border hover:border-primary hover:shadow-md">
       <figure className="relative aspect-video border-b border-base-300 bg-base-200">
-        <Image src={work.thumbnail} alt="" fill className="object-cover" />
+        <Image src={work.thumbnail} alt="" fill loading="eager" className="object-cover" />
       </figure>
       <div className="card-body">
         <WorkTags domains={work.domains} technologies={work.technologies} />

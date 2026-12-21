@@ -34,7 +34,7 @@ const Container = ({ as: Tag = "div", className = "", children }: PropsWithChild
 
 const RootLayout = ({ children }: LayoutProps<"/">) => {
   return (
-    <html lang="en" className={cx(quicksand.variable, robotoMono.variable)}>
+    <html lang="en" data-scroll-behavior="smooth" className={cx(quicksand.variable, robotoMono.variable)}>
       <body className="flex min-h-screen flex-col bg-base-200 font-normal antialiased">
         <Container as="header" className="navbar justify-between border-b border-base-300">
           <Link href="/">

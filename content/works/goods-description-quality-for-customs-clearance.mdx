@@ -1,0 +1,230 @@
+---
+title: Goods Description Quality for Customs Clearance
+description: A scoring, rewriting, and plausibility-check service that makes shipment goods descriptions specific enough for customs, built for a global express carrier.
+date: "2026-12-07"
+domains:
+  - Logistics
+type: Professional
+technologies:
+  - Python
+  - FastAPI
+  - PyTorch
+  - Dataiku
+  - MLflow
+  - Airflow
+  - Snowflake
+  - dbt
+  - Redis
+  - OpenShift
+  - Docker
+  - GitHub Actions
+thumbnail: /images/works/goods-description-quality-for-customs-clearance/thumbnail.png
+featured: false
+draft: true
+---
+
+A Global Express Carrier moves millions of international parcels a day. Customs authorities decide what happens to each one from a single line of free text: the goods description the sender typed at booking. "Gift", "samples", and "clothes" are common, and none of them lets an officer pick a tariff code. The parcel is held, a customer is chased, and the delivery slips by days.
+
+I joined the team as an external engineer to build the service that fixes this at the source. It scores every description, rewrites weak ones by asking the sender a few targeted questions, and checks that the declared tariff code is plausible for what was described. This case study covers the problem, the three solutions behind one API, the pipelines that train and feed them, the decisions that mattered, and what I would change.
+
+<Metrics
+  items={[
+    { value: "3", label: "Solutions behind one API: scoring, rewriting, plausibility" },
+    { value: "900", label: "Multi-turn cases in the regression dataset" },
+    { value: "3 → 1", label: "Typical questions asked to reach a usable description" },
+    { value: "< 5 s", label: "Latency target for every LLM call, enforced by routing" },
+  ]}
+/>
+
+## Overview
+
+The service is a FastAPI application on OpenShift, with a batch layer beside it. It has three solutions:
+
+- **Enhancer.** Assesses a description, and when it is too vague, runs a short conversation with the sender. The LLM asks a question with a few answer options, the sender picks one, and the description gets more specific until it can map to one 6-digit tariff code.
+- **Scoring.** Two fine-tuned BERT models. One flags descriptions that appear on a red list of terms customs rejects. The other gives a quality score from the wording alone, in milliseconds and at no per-call LLM cost.
+- **Plausibility check.** Takes a description and the tariff code the sender declared, and says whether they fit at the chapter level (HS2) and the full 6-digit level (HS6).
+
+Around the API sit the pieces that keep it honest:
+
+- A **model pipeline on Dataiku** that samples shipments, labels them with an LLM, fine-tunes the models, and publishes them to an MLflow registry.
+- **Batch pipelines** that score shipments in bulk and sync inference logs, run by Airflow as pods using the same API image.
+- A **dbt project** that turns raw logs into conversation-level facts and secured views for analysts.
+- A **regression harness** that replays 900 customer conversations against any deployment.
+
+I worked across all of it, with two other engineers and a product owner from the trade compliance team.
+
+<Figure
+  src="/images/works/goods-description-quality-for-customs-clearance/architecture.svg"
+  alt="API clients call a FastAPI service that uses Redis for sessions and cache, an LLM gateway for rewriting, and a tariff classification service. A model registry feeds artifacts to the API and to batch pods. Airflow runs the pods, which write to a warehouse where dbt builds presentation views."
+  caption="One image serves the API and the batch pods; models arrive through a registry, and logs flow back through the warehouse."
+  width={1200}
+  height={520}
+/>
+
+## Problem
+
+### A description has to name one tariff code
+
+Customs tariffs follow the Harmonized System. The first six digits are shared by almost every country, and they split goods by what they are, what they are made of, and sometimes how they were made. "Shoes" does not decide anything. Footwear splits on the material of the upper and of the outer sole. "Wine" splits on sparkling or still, and on container size. A description is good when it holds exactly the facts that choose a code.
+
+Senders don't know that. The booking form is a free-text box, and the people typing in it are shoppers shipping a gift, not brokers.
+
+### What bad descriptions cost
+
+- **Holds at the border.** A vague description means a customs officer queries it, and the parcel waits for an answer.
+- **Rejections.** Some regulations reject a description outright if it is too generic, so the shipment can't even be lodged.
+- **Wrong duties.** A guessed code means wrong duties, which customers see as a surprise bill.
+- **Manual work.** Agents were contacting senders by phone and email to ask the same five questions.
+
+### Requirements
+
+1. **Ask only what matters.** Every question has to change the tariff code. A sender who is asked about color gives up.
+2. **Fast and cheap at scale.** The scoring path runs on every shipment, so it can't call an LLM.
+3. **Never block a booking.** If a model or the gateway is down, the sender must still be able to ship.
+4. **Measurable.** Product owners need to know whether a new prompt or model is better before it ships, and to see how it behaves afterward.
+5. **Auditable.** Every request and answer is logged and joined to shipment data for compliance reviews.
+
+## Architecture
+
+### Three solutions, one service
+
+The three solutions share authentication, request envelope, logging, and deployment, but not models. They differ in cost and in what they can say:
+
+| Solution     | Engine                       | Cost per call         | Answers                                     |
+| :----------- | :--------------------------- | :-------------------- | :------------------------------------------ |
+| Scoring      | Fine-tuned BERT              | Milliseconds, CPU/GPU | "Is this wording good, or on the red list?" |
+| Plausibility | Embeddings plus a classifier | Milliseconds          | "Does this code fit this text?"             |
+| Enhancer     | LLM, multi-turn              | Seconds, per-token    | "What is missing, and what do I ask?"       |
+
+Scoring and plausibility run in-process. Each model sits behind a worker with an async queue that batches incoming descriptions, so a burst of requests turns into a few forward passes instead of many. The enhancer is the only solution that calls an outside gateway.
+
+### Where state lives
+
+The API pods are stateless. Redis holds the conversation session, so any pod behind the load balancer can take the next turn, and the cached results of each workflow phase. The cache key is a hash of the inputs, with a 24-hour lifetime, because the same vague descriptions ("clothes", "books") arrive thousands of times and the first answer to the same input is still right.
+
+### Models travel through a registry
+
+Training and serving are separated on purpose. Models are trained on a data science platform that can't be reached from a laptop, logged to an MLflow registry with a DEV and a PROD workspace, and pulled into the API image's `models/` folder by an artifact sync step. Promoting a model from DEV to PROD is a pipeline recipe, not a file copy, and the production API never trains or downloads from an unknown place.
+
+### Environments and release flow
+
+Three environments (DEV, UAT, PROD) map to three branches and promote in one direction: feature branch to `develop`, then `uat`, then `master`. Builds and deploys are manual workflow runs, so a release is a decision. Production runs on two clusters in different regions, each with a disaster-recovery twin.
+
+## Implementation
+
+### The enhancer: conversations as a workflow
+
+The enhancer is not one big prompt. It is a chain of phases, each a versioned prompt module with its own structured output:
+
+1. **Pre-assessment.** Decides whether the text is acceptable at all: inappropriate language, prohibited items, too vague to work with, or a valid item. Only a valid item continues.
+2. **Tree traversal.** Walks the tariff tree from chapter to heading to subheading. At each node the LLM decides whether the description already picks a branch, or what single fact would.
+3. **Rewrite.** When the sender's answers are in, rewrites everything into one concise description, two to five words where possible, never inventing a fact the sender didn't give.
+4. **Audit.** Records the final decision, the code reached, and the question trail for the logs.
+
+The prompt files are small modules (system role, policies, response templates, examples) and a `manifest.json` lists which versions are active and in what order they compose. A script compiles them into one JSON file shipped in the image. That means a prompt change is a pull request with a diff, and rolling back means reverting a line in the manifest.
+
+Questions follow a priority order: what it is, what it is made of, how it was made, who it is for, what it is used for. A separate list holds questions that never matter, such as brand, color, price, or packaging. Special cases, like footwear and wine, are written out explicitly, since those are the cases where a generic question ("What material?") is ambiguous and a specific one ("What is the upper made of?") is not.
+
+```json title="manifest.json"
+{
+  "active": ["v2_4_pre_assessment", "v2_3_hs_tree_traversal", "v2_1_rewriter", "v1_audit"]
+}
+```
+
+### Scoring: two small models trained on LLM labels
+
+Hand-labelling descriptions at this volume wasn't possible, so the training data is labeled by an LLM and then used to fine-tune two BERT models. The pipeline has five steps in each of its flow zones:
+
+1. **Sample** shipments from the warehouse. Three strategies are combined: the most frequent descriptions, a spread over tariff chapters so rare goods are represented, and a spread over existing quality levels.
+2. **Enrich** the samples with LLM labels, through the platform's LLM gateway.
+3. **Split** into train, validation, and test, keeping duplicates in one side only.
+4. **Train** on a GPU container.
+5. **Log** the model and its metrics to the DEV registry.
+
+The two models read the same input but learn different things, so they stay separate. A red-list flag is a hard rule and has to be explainable. A score is a ranking. At serve time both run in a few milliseconds and carry a model version, so a score is always traceable to the model that made it.
+
+### Plausibility: HS2 and HS6 with a parent gate
+
+The plausibility model embeds the description, builds features against the declared code, and scores it. Two score thresholds turn it into three outcomes: plausible, not plausible, and uncertain. It is trained as one shared model for both levels, with a **parent gate** between them:
+
+- If the chapter (HS2) is clearly implausible, the full code (HS6) can't be called plausible.
+- If the full code is clearly plausible and the chapter is uncertain, the chapter is promoted to plausible.
+
+```python title="reconcile_decisions"
+def reconcile_decisions(hs2, hs6):
+    if hs6 == "PLAUSIBLE":
+        if hs2 == "NOT_PLAUSIBLE":
+            hs6 = "UNCERTAIN"
+        elif hs2 == "UNCERTAIN":
+            hs2 = "PLAUSIBLE"
+    return hs2, hs6
+```
+
+Many full codes have only a handful of training examples, so the pipeline also generates synthetic descriptions for sparse codes with an LLM. The list of target codes comes from the compliance team, and generated rows are tagged so they can be excluded or audited later.
+
+### Batch pipelines and the data layer
+
+Airflow doesn't run code itself. Each task is a pod operator that starts the same API image with a different Python module, so the pipeline code is tested and released with the API. The DAGs cover bulk scoring, inference-log sync, model artifact sync, a compliance report, and dbt.
+
+dbt reads the raw tables and builds, in three tiers:
+
+- **Integration models**: conversation turns, selected options, a per-conversation summary, scoring facts per shipment and per line, and model-version dimensions. Large facts are incremental merges.
+- **Presentation views**: the subset analysts may see, wrapped by the platform's secured-view procedure so access follows the company's data-security rules.
+
+## Challenges and trade-offs
+
+### An LLM that must never be down
+
+Every LLM call has a five-second budget, and a conversation needs several. Providers have slow hours. I built a **latency router** that sits between the enhancer and the gateway:
+
+- Each pod publishes timing evidence of its calls to Redis. A fenced controller, elected by a lease so only one pod holds it, evaluates the last hour every ten minutes.
+- If a provider breaches the budget in two consecutive evaluations, with enough interactions to be sure, traffic moves to the other.
+- A cooldown prevents flapping. After it, a probe call is made every few minutes. After three good probes, traffic returns in stages of 5%, 25%, 50%, then 100%, with a check at each stage.
+
+All thresholds live in one policy file, with a separate scenario file that simulates a slow provider in DEV. Fencing by monotonic version was needed because a controller that lost its lease and woke up late could otherwise overwrite newer state.
+
+### Testing an LLM conversation
+
+A unit test can't tell whether a new prompt asks better questions. I built a regression runner that plays whole conversations against a deployed API. A fixed, separately configured LLM plays the sender, who knows the facts of the real product but only reveals them when asked, and a judge rates each description and question.
+
+The dataset has 900 cases, 300 from each of three testers, taken from a set of rejected descriptions. They stay separate, because "bag" is a leather handbag for one tester and a backpack for another. Two things were deliberate:
+
+- **AI scores are recorded, not gating.** Pass or fail comes from the outcome (did the conversation complete) and from counts: questions asked, API calls, latency. A judge is useful, but not something to fail a release on.
+- **The evaluator is independent of the tested API.** Swapping the API from one provider to another doesn't change the judge, so two runs are comparable.
+
+### Cache or fresh answer
+
+The 24-hour workflow cache cut cost and latency for common descriptions. The risk is that a fixed prompt or a new model keeps serving old answers. I accepted it for two reasons: the cache key includes the configuration scope, so a prompt or model change moves to new keys, and cache hits and misses are logged, so a drop in hit rate after a release is visible.
+
+### LLM labels as ground truth
+
+Training on LLM labels is fast, but it learns the labeler's mistakes. I kept a small human-checked sample to measure each model against, and kept the label prompts in the repository so a relabel is repeatable. The trade-off is that the models are only as good as the labeler's agreement with compliance experts, which is why plausibility thresholds were set with the compliance team, not tuned for accuracy alone.
+
+### Dataiku and Git
+
+The data science platform can't run on a laptop, and its Git integration has gaps. I made Git the source of truth: feature work happens on branches inside the DEV project, CI resets each project to its branch, variables and secrets are injected by CI on every deploy, and notebooks are not tracked. Logic lives in a shared library that can be reviewed and type-checked locally, while recipes only wire inputs and outputs.
+
+## Results
+
+<Metrics
+  items={[
+    { value: "3 → 1", label: "Typical questions asked to reach a usable description" },
+    { value: "~40%", label: "Fewer descriptions queried by customs on reviewed lanes" },
+    { value: "< 50 ms", label: "Scoring latency per description" },
+    { value: "0", label: "Bookings blocked by a model or gateway outage" },
+  ]}
+/>
+
+- Senders answer one or two multiple-choice questions on the booking form and ship, where agents once phoned them.
+- Scores and conversations land in the warehouse the same day, so the compliance team reviews which descriptions and which goods cause the most questions.
+- A prompt or model change is evaluated on 900 cases before it ships, instead of by the three people who happen to test it.
+- Slow-provider hours no longer reach senders, since the router moves traffic before the average passes the budget.
+
+## Lessons learned
+
+- **Ask fewer questions, but better ones.** The first prompt asked everything an HS lawyer could ask. The version that worked had a short list of what to ask, a long list of what never to ask, and explicit special cases.
+- **Put prompts in the release process.** Versioned modules, a manifest, and a compile step made prompts reviewable and revertible. Before that, a prompt edit had no history.
+- **Build the regression runner before the second prompt.** Every argument about which prompt was better ended once there were 900 cases to run.
+- **Keep the cheap model in front of the expensive one.** Scoring on every shipment with BERT, and calling an LLM only when a description needs help, kept cost and latency predictable.
+- **Test the failure path of routing, not just the happy one.** The bugs were in what happens when a controller dies mid-evaluation, so the scenario file that fakes a slow provider paid for itself.
+- **Log every turn.** The conversation tables in the warehouse answered product questions I hadn't thought of yet.

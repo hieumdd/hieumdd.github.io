@@ -1,5 +1,5 @@
 ---
-title: Fortune-Telling Chat Bot on Telegram and Discord
+title: AI Chatbot for Tarot and Zi Wei Fortune Telling
 description: A chat bot that draws tarot cards, reads a Vietnamese Tử Vi birth chart, and interprets a face photo, using LangGraph pipelines that fan out over Gemini calls.
 date: "2026-08-12"
 domains:
@@ -14,7 +14,7 @@ technologies:
   - LangGraph
   - Gemini
   - MongoDB
-thumbnail: /images/works/fortune-telling-chat-bot/thumbnail.png
+thumbnail: /images/works/ai-chatbot-for-tarot-and-zi-wei-fortune-telling/thumbnail.png
 featured: false
 draft: false
 ---
@@ -68,7 +68,7 @@ The fix was to treat each reading as a small pipeline, with each step doing one 
 Every feature is one handler class. It exposes the same three members: a command name for the help menu, a Telegram handler, and a Discord handler. Both platform handlers call the same graph service, so a feature is written once.
 
 <Figure
-  src="/images/works/fortune-telling-chat-bot/architecture.svg"
+  src="/images/works/ai-chatbot-for-tarot-and-zi-wei-fortune-telling/architecture.svg"
   alt="Telegram and Discord command handlers both feed a per-feature handler. The handler routes to a tarot graph, a Tử Vi graph, a face reading graph, or a donate and mention-all helper. The three graphs call a hosted language model. The mention-all helper reads from a document database."
   caption="Two platforms, one handler per feature, one graph per reading"
   width={960}
@@ -90,7 +90,7 @@ This gave me three things for free:
 The Tử Vi reading is the clearest case. A chart has twelve palaces, and each palace deserves its own analysis.
 
 <Figure
-  src="/images/works/fortune-telling-chat-bot/fan-out.svg"
+  src="/images/works/ai-chatbot-for-tarot-and-zi-wei-fortune-telling/fan-out.svg"
   alt="A question goes into an extraction step that produces a structured chart. The chart fans out to twelve palace analysis steps that run in parallel. Their results come back together at a summarize step that runs three views in parallel, and the output goes to the chat."
   caption="One chart fans out to twelve analyses, then to three summaries"
   width={960}

@@ -8,7 +8,7 @@ type: Personal
 technologies:
   - Python
   - Docker
-thumbnail: /images/works/intraday-trading-signal-bot/thumbnail.png
+thumbnail: /images/works/intraday-trading-signal-bot-for-index-futures/thumbnail.png
 featured: true
 draft: false
 ---
@@ -50,7 +50,7 @@ Charting platforms can alert on an indicator cross, but the alert fires on the f
 The app is a single long-running process. A scheduler wakes it only during trading hours, so the rest of the day it costs nothing but memory.
 
 <Figure
-  src="/images/works/intraday-trading-signal-bot/architecture.svg"
+  src="/images/works/intraday-trading-signal-bot-for-index-futures/architecture.svg"
   alt="A scheduler triggers a data provider. A broker API feeds one-minute candles into the data provider, which resamples them to five minutes and passes them to a strategy. The strategy output goes to a chart renderer and then to a chat. An error handler also writes to the chat."
   caption="One process: schedule, fetch, analyze, render, send"
   width={960}

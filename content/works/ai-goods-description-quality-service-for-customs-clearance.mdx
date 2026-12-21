@@ -1,5 +1,5 @@
 ---
-title: Goods Description Quality for Customs Clearance
+title: AI Goods Description Quality Service for Customs Clearance
 description: A scoring, rewriting, and plausibility-check service that makes shipment goods descriptions specific enough for customs, built for a global express carrier.
 date: "2026-12-07"
 domains:
@@ -18,7 +18,7 @@ technologies:
   - OpenShift
   - Docker
   - GitHub Actions
-thumbnail: /images/works/goods-description-quality-for-customs-clearance/thumbnail.png
+thumbnail: /images/works/ai-goods-description-quality-service-for-customs-clearance/thumbnail.png
 featured: true
 draft: false
 ---
@@ -54,7 +54,7 @@ Around the API sit the pieces that keep it honest:
 I worked across all of it, with two other engineers and a product owner from the trade compliance team.
 
 <Figure
-  src="/images/works/goods-description-quality-for-customs-clearance/architecture.svg"
+  src="/images/works/ai-goods-description-quality-service-for-customs-clearance/architecture.svg"
   alt="API clients call a FastAPI service that uses Redis for sessions and cache, an LLM gateway for rewriting, and a tariff classification service. A model registry feeds artifacts to the API and to batch pods. Airflow runs the pods, which write to a warehouse where dbt builds presentation views."
   caption="One image serves the API and the batch pods; models arrive through a registry, and logs flow back through the warehouse."
   width={1200}

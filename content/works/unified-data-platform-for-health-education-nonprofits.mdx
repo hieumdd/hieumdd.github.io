@@ -1,5 +1,5 @@
 ---
-title: Unified Data Platform for a Health Education Non-profit
+title: Unified Data Platform for Health Education Non-profits
 description: A BigQuery and dbt platform that joins sales, learning, and marketing data for a non-profit that sells health courses online.
 date: "2025-09-30"
 domains:
@@ -14,7 +14,7 @@ technologies:
   - Terraform
   - Cloud Run
   - Looker Studio
-thumbnail: /images/works/data-platform-health-education/thumbnail.png
+thumbnail: /images/works/unified-data-platform-for-health-education-nonprofits/thumbnail.png
 featured: false
 draft: false
 ---
@@ -58,7 +58,7 @@ I agreed on a target with the team: one warehouse, one definition of an order, a
 The platform has four layers. Sources land untouched in BigQuery. dbt turns them into staging models, then into dimension and fact tables, then into marts shaped for each team. Everything outside dbt is code in a repository and Terraform, with no click-ops.
 
 <Figure
-  src="/images/works/data-platform-health-education/architecture.svg"
+  src="/images/works/unified-data-platform-for-health-education-nonprofits/architecture.svg"
   alt="Left to right: five source systems feed three kinds of ingestion jobs, which write to BigQuery with raw, staging, dim and fct, and mart layers, which feed four groups of consumers"
   caption="From source systems to reports"
   width={960}
@@ -126,7 +126,7 @@ models/
 ```
 
 <Figure
-  src="/images/works/data-platform-health-education/lineage.svg"
+  src="/images/works/unified-data-platform-for-health-education-nonprofits/lineage.svg"
   alt="Three raw sources feed fct orders and fct attributions, which feed dim customers and a channel grouping macro, which feed the marts"
   caption="How one order reaches a finance report"
   width={960}

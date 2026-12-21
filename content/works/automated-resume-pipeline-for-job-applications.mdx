@@ -1,5 +1,5 @@
 ---
-title: Resume Generation Pipeline with LaTeX, Docker, and Claude Code
+title: Automated Resume Pipeline for Job Applications
 description: A resume built from reusable LaTeX blocks, compiled in a pinned Docker image, and tailored to each job description by Claude Code under written rules.
 date: "2026-12-20"
 domains:
@@ -10,7 +10,7 @@ technologies:
   - Docker
   - GitHub Actions
   - Claude Code
-thumbnail: /images/works/resume-generation-pipeline/thumbnail.png
+thumbnail: /images/works/automated-resume-pipeline-for-job-applications/thumbnail.png
 featured: false
 draft: true
 ---
@@ -82,7 +82,7 @@ The repository has three kinds of file:
 - **`resume.tex`** is only a list of `\input` lines. It has no wording of its own.
 
 <Figure
-  src="/images/works/resume-generation-pipeline/architecture.svg"
+  src="/images/works/automated-resume-pipeline-for-job-applications/architecture.svg"
   alt="Blocks and a class file feed a resume file made of input lines. A pinned image, a make command, and CI turn it into a two-page PDF."
   caption="Content, layout, and assembly live in separate files. The toolchain only compiles them."
   width={960}
@@ -161,7 +161,7 @@ Claude Code sits on top of the repository. It does not generate a resume from no
 - A `new-application` skill turns a job description into an application, step by step.
 
 <Figure
-  src="/images/works/resume-generation-pipeline/application-flow.svg"
+  src="/images/works/automated-resume-pipeline-for-job-applications/application-flow.svg"
   alt="Five boxes joined left to right: job description, match, tailor, build, review."
   caption="Tailoring is five steps. The assistant does the first four."
   width={960}

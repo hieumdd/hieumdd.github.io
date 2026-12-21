@@ -1,5 +1,5 @@
 ---
-title: Project Zomboid Server on Kubernetes with Helm
+title: Kubernetes Hosting Platform for Project Zomboid Game Servers
 description: A Helm chart that runs a persistent Project Zomboid dedicated server on Google Kubernetes Engine, with a stable public IP, a persistent world, and one namespace per server.
 date: "2026-10-01"
 domains:
@@ -10,7 +10,7 @@ technologies:
   - Helm
   - Docker
   - Google Cloud
-thumbnail: /images/works/zomboid-server-on-kubernetes/thumbnail.png
+thumbnail: /images/works/kubernetes-hosting-platform-for-project-zomboid-game-servers/thumbnail.png
 featured: false
 draft: false
 ---
@@ -79,7 +79,7 @@ Every default in a standard chart assumes the left column. Each one had to be tu
 A server is six Kubernetes objects: a Deployment, a Service, a PersistentVolumeClaim, a ConfigMap, a Secret, and a ServiceAccount. The chart renders them all from one values file.
 
 <Figure
-  src="/images/works/zomboid-server-on-kubernetes/architecture.svg"
+  src="/images/works/kubernetes-hosting-platform-for-project-zomboid-game-servers/architecture.svg"
   alt="Players connect over UDP to a load balancer with a static IP, which forwards to a single server pod. The pod reads a config map and a secret, and mounts a persistent volume."
   caption="One namespace holds one server and everything it needs."
   width={960}
@@ -93,7 +93,7 @@ I used a community-maintained container image for the Project Zomboid dedicated 
 Each server is a Helm release named after its namespace. The Makefile takes only a namespace name, which becomes the release name, the Kubernetes namespace, and the value the templates use.
 
 <Figure
-  src="/images/works/zomboid-server-on-kubernetes/namespace-per-server.svg"
+  src="/images/works/kubernetes-hosting-platform-for-project-zomboid-game-servers/namespace-per-server.svg"
   alt="One Helm chart installs two releases, each in its own namespace with its own pod, volume, and IP."
   caption="Two servers share a chart and nothing else."
   width={960}

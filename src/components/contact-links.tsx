@@ -5,7 +5,7 @@ import { LuCalendar, LuGithub, LuLinkedin, LuMail } from "react-icons/lu";
 import { site } from "../lib/site";
 
 const links = [
-  { label: "Book a Call", href: site.links.calendly, Icon: LuCalendar },
+  { label: "Book a Call", href: site.links.googleCalendar, Icon: LuCalendar },
   { label: "Email", href: site.links.email, Icon: LuMail },
   { label: "LinkedIn", href: site.links.linkedin, Icon: LuLinkedin },
   { label: "GitHub", href: site.links.github, Icon: LuGithub },

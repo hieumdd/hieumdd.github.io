@@ -4,7 +4,7 @@ export const site = {
   description: "I build scalable data platforms, reliable pipelines, and software that solves real-world problems.",
   url: "https://hieumdd.github.io",
   links: {
-    calendly: "https://calendly.com/hieumdd/30min",
+    googleCalendar: "https://calendar.app.google/247mQyYyFUpV5iwG9",
     github: "https://github.com/hieumdd",
     linkedin: "https://linkedin.com/in/hieumdd",
     email: "mailto:hieumdd@gmail.com",

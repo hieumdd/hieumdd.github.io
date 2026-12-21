@@ -1,5 +1,5 @@
 ---
-title: Multi-Source Data Platform for Online Retail
+title: Multi-Source Data Platform Driving Online Retail Analytics
 description: A Google Cloud data platform that pulls 16 sources, from an on-premises ERP to a marketplace API, into BigQuery, models them with dbt, and refreshes each dashboard on its own schedule.
 date: "2026-12-16"
 domains:
@@ -12,7 +12,7 @@ technologies:
   - dbt
   - Airflow
   - Kubernetes
-thumbnail: /images/works/multi-source-data-platform-for-online-retail/thumbnail.png
+thumbnail: /images/works/multi-source-data-platform-driving-online-retail-analytics/thumbnail.png
 featured: true
 draft: false
 ---
@@ -45,7 +45,7 @@ The platform runs on Google Cloud in a single production project. At a glance:
 I was the only engineer for most of the project, working with an in-house BI analyst who owned the Power BI reports and with the finance and operations leads who defined the numbers. The work happened in three phases, each one a response to what the previous phase made obvious.
 
 <Figure
-  src="/images/works/multi-source-data-platform-for-online-retail/timeline.svg"
+  src="/images/works/multi-source-data-platform-driving-online-retail-analytics/timeline.svg"
   alt="A timeline from January 2024 to December 2026 split into three phases: Foundation, Standardize, and Orchestrate, each listing what was built"
   caption="The platform grew in three phases, from four ad-hoc integrations to sixteen orchestrated sources."
   width={1200}
@@ -86,7 +86,7 @@ The requirements I wrote down in the first month, and which shaped every later d
 ## Architecture
 
 <Figure
-  src="/images/works/multi-source-data-platform-for-online-retail/architecture.svg"
+  src="/images/works/multi-source-data-platform-driving-online-retail-analytics/architecture.svg"
   alt="Architecture diagram: ten source groups feed batch pipelines, webhooks, and an OAuth service; these land files in Cloud Storage and raw tables in BigQuery; dbt builds clean source models, domain marts, and sheet tables; Power BI and Excel cubes read the marts. Airflow on GKE Autopilot runs everything, and Terraform, Secret Manager, Artifact Registry, Workload Identity, IAP, and GitHub Actions sit underneath."
   caption="Sources land raw in BigQuery, dbt turns them into marts, and Airflow on GKE runs every step."
   width={1280}
@@ -262,7 +262,7 @@ There are 17 marketplace pipelines: orders, returns, cancellations, settlement s
 The ERP holds the general ledger, invoices, purchasing, production, and inventory, which makes it the most important source and the hardest to reach.
 
 <Figure
-  src="/images/works/multi-source-data-platform-for-online-retail/erp-tunnel.svg"
+  src="/images/works/multi-source-data-platform-driving-online-retail-analytics/erp-tunnel.svg"
   alt="Inside the GKE cluster, an ingestion pod has a pipeline container and a sidecar that redirects TCP 1433 over SOCKS5 to a single-replica tunnel proxy, which holds the WireGuard key and connects over UDP to the ERP's SQL Server in the head office network."
   caption="Every ERP pod shares one WireGuard peer through a proxy, without needing special network privileges in the pipeline itself."
   width={1160}
@@ -320,7 +320,7 @@ The service has no database client at all and returns in a few milliseconds, whi
 ### dbt: the clean layer
 
 <Figure
-  src="/images/works/multi-source-data-platform-for-online-retail/dbt-layers.svg"
+  src="/images/works/multi-source-data-platform-driving-online-retail-analytics/dbt-layers.svg"
   alt="Four boxes from left to right: raw STG tables that are append-only, 233 clean SRC models that are incremental and deduplicated, 196 domain marts, and 9 exposures for dashboards; 99 sheet models feed the marts from below."
   caption="Each layer is run by a different trigger: the clean layer by its source's ingestion, the marts by the dashboards that need them."
   width={1160}
@@ -437,7 +437,7 @@ The Google Sheets models are a quiet workhorse. Each retail chain sends sell-out
 Each ingestion DAG has the same shape: compute the window, fan out one pod per table, then run dbt for that source.
 
 <Figure
-  src="/images/works/multi-source-data-platform-for-online-retail/dag-shape.svg"
+  src="/images/works/multi-source-data-platform-driving-online-retail-analytics/dag-shape.svg"
   alt="An Airflow DAG: set_args fans out to one pod per table; every pod connects to both a trigger dbt task with the all_done_min_one_success rule and a gate task with the all_success rule; trigger dbt then leads into the gate."
   caption="Every ingestion DAG has this shape. A partial failure still refreshes the models whose data did arrive, but the run is still marked failed."
   width={1040}
@@ -588,7 +588,7 @@ I made two deliberate shortcuts that I would not repeat:
 ## Results
 
 <Figure
-  src="/images/works/multi-source-data-platform-for-online-retail/freshness.svg"
+  src="/images/works/multi-source-data-platform-driving-online-retail-analytics/freshness.svg"
   alt="Grouped horizontal bar chart of worst-case data age in hours, before and after: web store orders 26 to 3, order processing time 26 to 5, ad spend and ROAS 48 to 8, ERP ledgers up to 7 days to 6, inventory balances 26 to 24, which is daily by design."
   caption="Worst-case data age per dashboard, before and after the platform. Inventory stays daily because planning only needs a morning snapshot."
   width={1040}

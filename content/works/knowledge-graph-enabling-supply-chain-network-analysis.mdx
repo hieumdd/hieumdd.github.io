@@ -1,5 +1,5 @@
 ---
-title: Knowledge Graph for Supply Chain Network Analysis
+title: Knowledge Graph Enabling Supply Chain Network Analysis
 description: A knowledge graph and two services that analyze supply chain networks and compress detailed planning networks into business planning networks.
 date: "2026-12-15"
 domains:
@@ -10,7 +10,7 @@ technologies:
   - Python
   - Snowflake
   - FastAPI
-thumbnail: /images/works/knowledge-graph-for-supply-chain-network-analysis/thumbnail.png
+thumbnail: /images/works/knowledge-graph-enabling-supply-chain-network-analysis/thumbnail.png
 featured: true
 draft: false
 ---
@@ -76,7 +76,7 @@ The vendor wanted to produce the smaller view automatically, from the detailed o
 Data stays in the customer's Snowflake account. The graph engine runs as a native app inside Snowflake, so the network never leaves the warehouse. That was a hard requirement from the vendor's security team.
 
 <Figure
-  src="/images/works/knowledge-graph-for-supply-chain-network-analysis/architecture.svg"
+  src="/images/works/knowledge-graph-enabling-supply-chain-network-analysis/architecture.svg"
   alt="A data warehouse feeds a graph reasoner. A versioned library sits between a query API and a transformer service. The API serves a planning UI. The transformer writes a compressed business plan."
   caption="Two services share one library. The library holds all graph logic."
   width={960}
@@ -94,7 +94,7 @@ The most important decision was the shape of the library. The graph model is a v
 The model is built in layers. Each layer wraps the one below it and adds concepts and rules. It does not modify the layer below.
 
 <Figure
-  src="/images/works/knowledge-graph-for-supply-chain-network-analysis/layers.svg"
+  src="/images/works/knowledge-graph-enabling-supply-chain-network-analysis/layers.svg"
   alt="Four boxes joined left to right: base network, compressed, aggregated, export."
   caption="The four model layers"
   width={960}
@@ -185,7 +185,7 @@ The vendor's domain experts wrote twelve rules in plain language. My job was to 
 12. Values that change over time, such as yield and capacity, are bucketed by month and recomputed per slice.
 
 <Figure
-  src="/images/works/knowledge-graph-for-supply-chain-network-analysis/compression.svg"
+  src="/images/works/knowledge-graph-enabling-supply-chain-network-analysis/compression.svg"
   alt="A network of twelve nodes on the left is reduced to four nodes on the right. Critical nodes in red remain."
   caption="Compression keeps the critical nodes and merges the rest"
   width={960}
